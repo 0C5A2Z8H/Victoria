@@ -10,7 +10,7 @@
 - 扩量按源文件顺序流式处理。A/B 分目录写入，提交一个输入文件后更新来源游标。大语料使用 Parquet LFS 摘要、原子替换、分片字节数和分词器签名。评测题目指纹只用于 B。
 - 主预训练预算 155 小时，预留 10% 验证与存盘，有效训练 139.5 小时。全部训练含微调须在北京时间 2026-12-07 08:00 前结束。
 - 取得停服确认后实测优化后的 594M BF16、594M FP8、411M BF16；每档 eager 选可整除 256 的 micro-batch，只编译一次，预热后稳态计时 150 秒至完整步边界。以实测速率计算 `D/N_non_emb`，优先考察 594M 的 18–20× 区间。594M FP8 相对本轮同档 BF16 超过 1.2× 后，用相同初始化、相同序列各运行 200 步（micro=4，每步 8192 tokens）。两组 loss 和梯度范数须全程有限，末 20 步平均 loss 绝对差 ≤0.03，全程裁剪前峰值梯度范数比 FP8/BF16 ≤2。
-- 主模型选用 594M。稳定性通过后锁定 FP8，否则锁定 BF16，按对应吞吐量和净卡时备齐各阶段额外 5% 的分片。旧的 411M 选型记录仅作历史参考。本次确认停服后，vLLM 保持关闭直至用户通知恢复。消融和主预训练分别申请启动确认。
+- 主模型选用 594M。稳定性通过后锁定 FP8，否则锁定 BF16，按对应吞吐量和净卡时备齐各阶段额外 5% 的分片。旧的 411M 选型记录仅作历史参考。本次确认停服后，vLLM 保持关闭直至用户通知恢复。本次已获连续执行授权。消融完成、A/B 含余量的分片验收、主训练回归和两步冒烟通过后自动衔接主预训练。
 - 经典与现代 123M 消融各用同一段 350,000,000 tokens，现代档 `d_ff=2432`，两组总时限 3 小时。
 - Phase 2–7 采用 nanoGPT 式直接、可读的研究代码。测试集中于续训与 A/B 退火切换、有限梯度及裁剪、assistant 掩码、KV-cache 与 LoRA 合并等价性、DPO 偏好方向和具身状态机逻辑。
 
@@ -164,9 +164,9 @@ docker start agv-vllm-embed agv-vllm-rerank agv-vllm-llm
   - **Decay / Annealing（Phase B，20% steps）**：余弦/1-sqrt 衰减至 `1e-5`，同时切换至高知识密度退火语料分片
   - **DDL 安全阀**：由于 Stable 阶段学习率恒定，按实际进度为末尾 20% 步数的 Phase B 和后续微调留足时间，全部训练于 12 月 7 日 08:00 前结束！
 - **断点续训、轨迹快照与 Checkpoint Averaging（Model Soup）**：
-  - 每 1000 steps 保存 rolling `latest` 完整状态（模型/优化器/scheduler/数据游标/RNG），支持中断一键续训。
-  - 在关键里程碑（如 **3B / 8B / 14B / Final** tokens）保留只读快照用于绘制能力演化曲线。
-  - **Model Soup（`scripts/average_checkpoints.py`）**：在 Phase B 退火最后 20% 步数中等距保存最后 **4–5 个 checkpoints**，训练结束后做等权（或验证集 Loss 网格搜索加权）参数平均，对比单点末期权重与 Soup 权重在 Val BPB 和核心 Benchmark 上的提升，择优作为最终 `Base` 模型！
+  - 每 250 steps 保存 rolling `latest` 完整状态（模型/优化器/scheduler/数据游标/RNG），支持中断一键续训。
+  - 每 500 步用完整英文、中文留出集计算 Loss 与 BPB，记录 JSONL 和 TensorBoard。到达 **2.5B / 5B / 7.5B / Final** tokens 时保留只读快照。
+  - **Model Soup（`scripts/average_checkpoints.py`）**：在 Phase B 退火最后 20% 步数中等距保存 **5 个 checkpoints**，训练结束后做等权（或验证集 Loss 网格搜索加权）参数平均，对比单点末期权重与 Soup 权重在 Val BPB 和核心 Benchmark 上的提升，择优作为最终 `Base` 模型！
 
 ---
 
@@ -256,7 +256,7 @@ docker start agv-vllm-embed agv-vllm-rerank agv-vllm-llm
 1. **横向公开基线对照**：在 `outputs/FINAL_METRICS_REPORT.md` 中使用同口径 `lm-eval` 对比：
    - 同参数/经典基线：`GPT-2 Medium (355M)`、`Pythia-410M`、`SmolLM-360M`、`GPT-2 Large (774M)`
    - 工业万亿级 Token 参考上界：`Qwen2.5-0.5B`（注明其训练 Token 量为 18T，作为工业界参考标尺）
-2. **纵向训练轨迹**：对 `3B / 8B / 14B / Final / Final-Soup` checkpoints 跑核心基准子集（BPB + HellaSwag + PIQA + ARC-E + MMLU + C-Eval），生成能力涌现曲线。
+2. **纵向训练轨迹**：对 `2.5B / 5B / 7.5B / Final / Final-Soup` checkpoints 跑核心基准子集（BPB + HellaSwag + PIQA + ARC-E + MMLU + C-Eval），生成能力涌现曲线。
 3. **后训练演化对比**：完整对比 `Base (Soup) → Stage 1 Chat-SFT → Stage 2 Embodied (Full-SFT) → Stage 2 Embodied (LoRA) → Stage 3 Embodied (DPO)`。
 
 ---
@@ -357,8 +357,8 @@ hw3-llm-from-scratch/
 | **Phase 0：基础设施** | 11/29 晚 – 11/30 早 | 初始化独立 Git 仓库（MIT + `.gitignore`）；创建 `llm-scratch` Conda 环境并验证 RTX 6000D Blackwell BF16 + SDPA | GPU BF16 冒烟通过；`pytest` 正常；首次规范 commit 完成 |
 | **Phase 1：分词与数据管线** | 11/30 上午 – 下午 | 流式下载 Phase A/B 双语语料；从零训练 49152 BPE 分词器；多进程打包 `uint16` memmap 分片（2B Pilot 验收；定档后补齐）与留出 EN/ZH 验证集 | 无 `<unk>`、中文压缩率较 GPT-2 显著提升；验证集零重叠；I/O 不拖慢 GPU |
 | **Phase 2：模型、单测与三档吞吐探针** | 停服获批后 | 实现 `GPTForCausalLM`、`KVCache`、`LoRA`、`hf_wrapper`、`embodied_sim` 与全部单测；**获批后停止 vLLM，跑三档吞吐及条件式稳定性对照** | `pytest` 100% 通过（KV-Cache 误差 `<1e-4`、LoRA merge 误差 `<1e-5`）；`lm-eval` 冒烟跑通；**按 594M 精度判据定档并汇报** |
-| **Phase 3：架构消融对照** | 单独确认后（两组合计 ≤3h） | 每组相同 0.35B tokens 下训练 `classic_gpt2-123m` vs `modern_gpt-123m` 并评测 | 现代架构同算力下 Val BPB 与核心 Benchmark 明显胜出；生成 `ablation_gpt2_vs_modern.png` |
-| **Phase 4：主模型全量预训练 + Model Soup** | 单独确认后（155h 墙钟预算） | 启动唯一主模型 WSD 两阶段预训练（80% Stable + 20% 高密度退火）；留存 3B/8B/14B/Final 快照；末期 4–5 个 checkpoint 做 Model Soup | 全程无 NaN/Loss Spike；退火与 Model Soup 进一步压低 Val BPB 并拉升核心基准 |
+| **Phase 3：架构消融对照** | 本次连续授权（两组合计 ≤3h） | 每组相同 0.35B tokens 下训练 `classic_gpt2-123m` vs `modern_gpt-123m` 并评测 | 现代架构同算力下 Val BPB 与核心 Benchmark 明显胜出；生成 `ablation_gpt2_vs_modern.png` |
+| **Phase 4：主模型全量预训练 + Model Soup** | 消融、测试及全部备料通过后（155h 墙钟预算） | 启动唯一主模型 WSD 两阶段预训练（80% Stable + 20% 高密度退火）；留存 2.5B/5B/7.5B/Final 快照；末期 5 个 checkpoint 做 Model Soup | 全程无 NaN/Loss Spike；退火与 Model Soup 进一步压低 Val BPB 并拉升核心基准 |
 | **Phase 5：三阶段后训练（Chat SFT + Embodied Full/LoRA + 轻量 DPO）** | 主预训练后（~14–16h，12/07 08:00 前结束） | Stage 1 通用双语 SFT；构建 500 题具身测试集；同数据跑 Stage 2 Full-SFT vs LoRA 对比；自动筛选偏好对跑 Stage 3 轻量 DPO | 具身 JSON 合法率与状态机可执行率实现跨越式提升；Full-SFT vs LoRA vs DPO 对比数据齐全 |
 | **Phase 6：全量核心 Benchmark 与汇报汇总** | 训练结束后（~8h） | 跑齐全套 4 维核心 Benchmark（含公开基线、训练轨迹与后训练各阶段）；运行绘图与汇报生成脚本 | 产出 `outputs/FINAL_METRICS_REPORT.md`、`outputs/benchmark_summary.json` 及全部 `report/figures/*.png` |
 | **Phase 7：部署验收、恢复 vLLM 与开源收尾** | 12/07 全天（缓冲日） | 验收 CLI 与 Gradio Web UI；撰写双语开源 `README.md`；收到用户通知后恢复 3 个 vLLM 容器；完成作业报告与提交 | Demo 流畅；仓库干净无大文件；按用户通知确认 vLLM 服务状态；按时高质量提交 |

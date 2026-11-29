@@ -1,0 +1,93 @@
+{
+  "precision": "fp8",
+  "source": "trainer_pretrain CLI, separate processes for initial run and --resume",
+  "fixture": "1 layer, width 128, bilingual synthetic corpus, real 49152 tokenizer, 4 sequences x 64 per step",
+  "train": [
+    {
+      "event": "train",
+      "step": 1,
+      "tokens_seen": 256,
+      "seconds": 28.436655008990783,
+      "tokens_s": 9.002465301177681,
+      "rolling_tokens_s": null,
+      "lr": 0.00045,
+      "graphs": 1,
+      "peak_GB": 0.238846976,
+      "peak_reserved_GB": 0.266338304,
+      "phase": "A",
+      "tokens": 256,
+      "loss": 10.888312339782715,
+      "grad_norm": 8.78127384185791,
+      "data_seconds": 0.0028198589861858636
+    },
+    {
+      "event": "train",
+      "step": 2,
+      "tokens_seen": 512,
+      "seconds": 7.488111304002814,
+      "tokens_s": 34.18752601382323,
+      "rolling_tokens_s": null,
+      "lr": 1e-05,
+      "graphs": 1,
+      "peak_GB": 0.147762176,
+      "peak_reserved_GB": 0.17825792,
+      "phase": "B",
+      "tokens": 256,
+      "loss": 10.709887504577637,
+      "grad_norm": 9.442878723144531,
+      "data_seconds": 0.0028063899953849614
+    }
+  ],
+  "validation": [
+    {
+      "event": "validation",
+      "step": 1,
+      "tokens_seen": 256,
+      "en": {
+        "tokens": 42,
+        "bytes": 154,
+        "loss": 10.775711786179315,
+        "ppl": 47844.5161921771,
+        "bpb": 4.239836169809905
+      },
+      "zh": {
+        "tokens": 48,
+        "bytes": 192,
+        "loss": 10.802070617675781,
+        "ppl": 49122.4096335673,
+        "bpb": 3.8960234278633084
+      }
+    },
+    {
+      "event": "validation",
+      "step": 2,
+      "tokens_seen": 512,
+      "en": {
+        "tokens": 42,
+        "bytes": 154,
+        "loss": 10.777036394391741,
+        "ppl": 47907.93342346493,
+        "bpb": 4.240357353182411
+      },
+      "zh": {
+        "tokens": 48,
+        "bytes": 192,
+        "loss": 10.803451538085938,
+        "ppl": 49190.29062996596,
+        "bpb": 3.896521489620207
+      }
+    }
+  ],
+  "resumed_cursors": {
+    "A": 4,
+    "B": 4
+  },
+  "readonly_snapshots": [
+    "final.pt",
+    "soup-01.pt"
+  ],
+  "tensorboard_steps": [
+    1,
+    2
+  ]
+}

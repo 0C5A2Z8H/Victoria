@@ -3,43 +3,16 @@
 import argparse
 import hashlib
 import json
-import math
 from dataclasses import asdict
 from pathlib import Path
 
-import numpy as np
 import torch
-from torch.nn import functional as F
 from transformers import AutoTokenizer
 
 from src.data.pretrain_dataset import Shards
 from src.eval.hf_wrapper import ScratchConfig, ScratchLM, export_native
+from src.eval.validation import validation_metrics
 from src.model.gpt import GPTConfig
-
-
-@torch.inference_mode()
-def validation_metrics(model, parts, byte_count, device):
-    model.eval()
-    nll = count = 0
-    seq = model.config.max_seq_len
-    # Predict the first real token from EOS and score each text token exactly once.
-    for tokens in parts:
-        for start in range(0, len(tokens), seq):
-            target = torch.as_tensor(
-                np.array(tokens[start : start + seq], dtype=np.int64), device=device
-            )
-            prefix = 0 if not start else int(tokens[start - 1])
-            inputs = torch.cat([target.new_tensor([prefix]), target[:-1]])[None]
-            logits = model(inputs).logits[0].float()
-            nll += F.cross_entropy(
-                logits, target, ignore_index=0, reduction="sum"
-            ).item()
-            count += (target != 0).sum().item()
-    return {
-        "loss": nll / count,
-        "ppl": math.exp(nll / count),
-        "bpb": nll / (math.log(2) * byte_count),
-    }
 
 
 def main():
