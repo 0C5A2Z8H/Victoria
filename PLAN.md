@@ -1,0 +1,368 @@
+# HW3: 从零构建中英双语小参数大模型（Embodied-GPT）工程实施方案
+
+> **文档定位**：本文件为面向自动化编程代理（Codex）与开发者可直接执行的工程规格书。项目目标是在 **2026-12-07 24:00 DDL 前（8 天周期，含 4.5 天 / 105–110 小时单卡充分预训练）**，在本地 RTX 6000D 工作站上从零完成一个**性能优先、可复现、达到开源水准**的中英双语小参数 GPT 模型（~594M 或 ~758M 二选一），覆盖 **Pretrain → WSD 高密度退火 + Model Soup → Chat SFT → Embodied SFT (Full vs LoRA) → 轻量 DPO** 完整链路，并输出标准化的参数量与核心能力 Benchmark 汇报，用于课程作业高分交付与个人 GitHub 开源。
+
+---
+
+## 1. 硬件环境与算力安排
+
+### 1.1 宿主机实测配置
+- **GPU**：1× NVIDIA RTX 6000D（Blackwell 架构，85.6 GB GDDR7 VRAM，2430 MHz Boost，450W TDP，Driver 580.178.04，CUDA 13.0）
+- **CPU / 内存**：48 核 CPU / 123 GiB RAM
+- **存储**：`/data` 为独立 3.6 TB NVMe SSD（剩余 3.4 TB），项目位于 `/data/projects/coursework/embodied-ai/hw3-llm-from-scratch`（软链接 `~/projects/coursework/embodied-ai/hw3-llm-from-scratch`）
+- **Conda 根目录**：`/data/miniconda3`
+- **网络**：Clash Verge TUN 模式已畅通，支持直连 HuggingFace 与 ModelScope
+
+### 1.2 显存独占切换（训练前必做）
+当前宿主机运行着 3 个占用约 79.5 GB 显存的 vLLM 容器。**在执行吞吐校准、消融实验、预训练、微调及大模型评测前，先临时停止它们以独占 ~80 GB 显存；阶段结束后恢复**：
+
+```bash
+# 释放显存（训练前）
+docker stop agv-vllm-llm agv-vllm-rerank agv-vllm-embed
+nvidia-smi  # 确认可用显存 > 80 GiB
+
+# 恢复服务（训练/评测全部完成后）
+docker start agv-vllm-embed agv-vllm-rerank agv-vllm-llm
+```
+
+---
+
+## 2. 工程基础设施（环境与 Git 开源规范）
+
+### 2.1 独立 Conda 环境：`llm-scratch`
+- **环境路径**：`/data/miniconda3/envs/llm-scratch`
+- **Python 版本**：`3.11`
+- **PyTorch 安装注意（Blackwell `sm_120` 兼容）**：
+  - 必须安装支持 Blackwell 架构的 PyTorch 版本（`torch >= 2.7`，`cu128` 或 `cu130` wheel，切勿使用旧版 `cu121`/`cu124`）。
+  - 可选安装 `torchao` 用于 Phase 2 的 Blackwell FP8 加速探测（若兼容不稳定或提速 <1.3×，无条件回退原生 `bfloat16`）。
+  - 安装后必须运行冒烟检验：验证 `torch.cuda.is_available() == True`、`torch.cuda.is_bf16_supported() == True`、BF16 矩阵乘与 `F.scaled_dot_product_attention` 均正常运行无报错。
+- **核心依赖清单（写入 `requirements.txt` 与 `environment.yml`）**：
+  - 核心：`torch`, `numpy`, `pyyaml`, `tqdm`, `safetensors`（可选 `torchao`）
+  - 分词与数据：`tokenizers`, `datasets`, `huggingface_hub`, `modelscope`（备用镜像）, `pyarrow`
+  - 评测：`lm-eval`（`lm-evaluation-harness` 最新稳定版）, `transformers`, `accelerate`（用于将自研模型封装为标准 HF 接口对接 `lm-eval`）
+  - 监控与可视化：`tensorboard`, `matplotlib`, `pandas`
+  - 推理展示：`gradio`
+  - 开发与测试：`pytest`, `ruff`
+
+### 2.2 独立 Git 仓库与开源规范
+- **仓库位置**：直接在 `/data/projects/coursework/embodied-ai/hw3-llm-from-scratch` 内执行 `git init -b main`（作为独立开源仓库，而非挂在 `coursework/` 上层）。
+- **开源协议**：根目录下创建 `LICENSE`（MIT License）。
+- **`.gitignore` 强约束**（严禁将大文件、缓存或敏感信息提交到 Git）：
+  - 忽略 `data/raw/`, `data/processed/`, `checkpoints/`, `outputs/tb/`, `*.pt`, `*.pth`, `*.bin`, `*.safetensors`, `*.npy`, `*.memmap`, `*.parquet`, `__pycache__/`, `.pytest_cache/`
+  - 保留可追踪的轻量产物：`configs/`, `src/`, `scripts/`, `tests/`, `outputs/benchmark_summary.*`, `outputs/FINAL_METRICS_REPORT.md`, `report/figures/*.png`, `README.md`
+- **提交规范**：按阶段做清晰语义化 commit（`chore:`, `feat:`, `exp:`, `eval:`, `docs:`）。
+- **数据可复现规范**：在 `README.md` 与 `configs/datasets.yaml` 中完整记录所有公开数据集的原始 HuggingFace / ModelScope URL、版本/子集名、采样配比与下载脚本（不上传大型原始数据集）。
+
+---
+
+## 3. 模型架构与参数量设计
+
+### 3.1 主力架构：Modern Decoder-only GPT（Qwen3 / Llama-3 风格）
+所有核心模块必须**从零使用 PyTorch 原生实现**（不调用 `transformers` 现成模型主体），并通过统一配置类 `GPTConfig` 支持开关切换：
+
+- **归一化**：`Pre-RMSNorm`（`eps=1e-6`）
+- **位置编码**：`RoPE`（Rotary Position Embedding，默认 `rope_theta=100000.0`，支持长上下文平滑外推）
+- **注意力机制**：`GQA`（Grouped Query Attention） + **`QK-Norm`**（对 Query 和 Key 做 RMSNorm，显著防止长时间预训练中的 Attention Logit 爆炸）+ `F.scaled_dot_product_attention(..., is_causal=True)`（自动调用 FlashAttention / Memory-Efficient kernel）
+- **前馈网络**：`SwiGLU`（无 bias，所有隐藏维对齐到 64/128 的倍数以最大化 Blackwell Tensor Core 吞吐）
+- **词嵌入**：输入 Embedding 与输出 LM Head **权重共享（Weight Tying）**，线性层默认 `bias=False`
+- **推理加速**：原生实现逐层 `KVCache` 支持流式自回归生成
+
+### 3.2 主模型候选档位（二选一：仅训练 1 个主模型）
+
+> **核心原则**：在 105–110 小时预算下，严格按 Chinchilla 缩放律追求**最高 Benchmark 性能**（对 `MMLU / C-Eval / CMMLU` 等知识密集型双语基准，参数量需达到 0.6B–0.76B 级才能突破小模型容量天花板，同时必须保证 $D / N_{\text{non-emb}} \ge 22$ 充分训练）。
+> **选择规则**：Phase 2 跑完 5 分钟 RTX 6000D 吞吐校准后**自动二选一，最终只训练 1 个主模型**：
+> - 若 `modern-760m` 在 105–110 小时内可跑满 **≥15B tokens**（$D / N_{\text{non-emb}} \ge 22$）→ **只训练 `modern-760m`（~758M）**；
+> - 否则 → **只训练 `modern-600m`（~594M）**，将算力充分转化为 16B–22B tokens。
+
+| 配置项 | 主力推荐档 `modern-600m`（二选一） | 高算力冲刺档 `modern-760m`（二选一） | 架构消融基线 `gpt2-123m` / `modern-123m` |
+| :--- | :---: | :---: | :---: |
+| 架构类型 | Modern GPT | Modern GPT | Classic GPT-2 vs Modern GPT |
+| 词表大小 `vocab_size` | `49,152`（128 倍数） | `49,152`（128 倍数） | `49,152` |
+| 上下文长度 `max_seq_len` | `2048` | `2048` | `1024` |
+| 隐藏维度 `d_model` | `1280` | `1536` | `768` |
+| 层数 `n_layers` | `30` | `28` | `12` |
+| Q 注意力头 `n_heads` | `20` (`head_dim=64`) | `24` (`head_dim=64`) | `12` (`head_dim=64`) |
+| KV 注意力头 `n_kv_heads` | `4`（GQA 5:1） | `4`（GQA 6:1） | `12` (MHA) / `4` (GQA) |
+| FFN 中间维 `d_ff` | `3584`（SwiGLU） | `4096`（SwiGLU） | `3072` (GELU) / `2048` (SwiGLU) |
+| 词嵌入共享 `tie_embeddings` | `True` | `True` | `True` |
+| Embedding 参数量 | `62.91 M` | `75.50 M` | `37.75 M` |
+| Transformer 主干参数量 | `531.02 M` | `682.70 M` | `~85.0 M` / `~84.9 M` |
+| **总参数量（精确）** | **~594.0 M (~0.6B)** | **~758.2 M (~0.76B)** | **~122.8 M** |
+| **非嵌入参数量** | **~531.0 M (89.4%)** | **~682.7 M (90.0%)** | **~85.0 M** |
+| 目标预训练 Token 数 | **16B – 22B tokens** | **15B – 18B tokens** | **1.5B tokens（对照用）** |
+| $D / N_{\text{non-emb}}$（缩放比） | **30× – 41×** | **22× – 26×** | **~17.6×** |
+| 权重+梯度+AdamW 显存 | ~9.5 GB（余 ~70 GB 给大 Batch） | ~12.1 GB（余 ~68 GB 给大 Batch） | ~2.0 GB |
+
+> **关键要求**：代码需提供 `scripts/count_params.py`，精确打印总参数量、非嵌入参数量、各子模块（Embedding / Attention / MLP / Norm）参数占比及单 token 理论 FLOPs，自动汇总到最终汇报。
+
+### 3.3 经典 GPT-2 vs 现代 GPT 短时消融对照（加分实验）
+- 通过 `GPTConfig.arch_type in {"classic_gpt2", "modern_gpt"}` 在同一套模型代码中切换：
+  - `classic_gpt2`：Learned Absolute Positional Embedding + LayerNorm + MHA + GELU FFN + Bias
+  - `modern_gpt`：RoPE + Pre-RMSNorm + GQA + QK-Norm + SwiGLU + No-Bias
+- 使用**完全相同的自训 48k 分词器、完全相同的 ~1.5B tokens 双语切片、相近参数量（~123M）与完全相同的超参预算**，各训练 ~45–60 分钟（总计 ≤ 2 小时）。
+- 产出对比指标：EN/ZH Validation Loss & BPB 曲线、训练吞吐（tokens/s）、核心 Benchmark（HellaSwag / PIQA / ARC-Easy / C-Eval）对比表。
+
+---
+
+## 4. 分词器与中英双语两阶段课程数据管线
+
+### 4.1 从零训练定制双语 Byte-level BPE 分词器
+- **实现位置**：`src/tokenizer/train_tokenizer.py`、`src/tokenizer/inspect_tokenizer.py`
+- **算法**：基于 Rust 后端 `tokenizers` 从零训练 Byte-level BPE（带数字拆位与正则预分词，参考 GPT-4/Qwen 风格，避免数字粘连并保障零 `<unk>`）。
+- **词表规模**：`49,152`（同时满足 `49152 < 65535`，预处理后的 token shard 可直接存为 **`uint16`**，磁盘占用与 I/O 带宽直接减半！）。
+- **特殊 Token 设计（ChatML 规范）**：
+  - `0: <|endoftext|>`（文档分隔 / EOS）
+  - `1: <|pad|>`
+  - `2: <|im_start|>`
+  - `3: <|im_end|>`
+  - `4..15`: 预留特殊 token（如 `<|system|>`, `<|user|>`, `<|assistant|>`, `<|plan|>` 等）
+- **训练语料**：从清洗后的预训练语料中按 **55% 英文 + 45% 中文** 均匀抽样约 **2 GB** 纯文本（48 核 CPU 约 3–5 分钟完成）。
+- **导出格式**：保存为标准 HuggingFace `PreTrainedTokenizerFast` 目录（`checkpoints/tokenizer/`），并输出压缩率测试报告（中英文 chars/token、bytes/token 对比 GPT-2 tokenizer，验证中文压缩效率提升 2.5× 以上）。
+
+### 4.2 两阶段课程预训练语料配比（65% 英文 + 35% 中文，高知识密度优先）
+优先选择清洗彻底、知识密度高、公开可下载的权威开源语料（下载脚本支持断点续传、流式按需切片与 HF/ModelScope 自动切换；预准备约 **22B–25B tokens** 语料分片，以覆盖 600M/760M 两档上限）：
+
+| 阶段 | 语言 | 推荐公开数据集 | 占比 | 作用与涨分机制 |
+| :--- | :---: | :--- | :---: | :--- |
+| **Phase A：主体预训练（前 80% tokens，Stable LR）** | 英文 | `HuggingFaceFW/fineweb-edu`（`sample-100BT` 流式切片，优先 `int_score >= 3`） | ~60% | 高质量教育网页语料，全面奠定 HellaSwag / PIQA / WinoGrande / ARC 基础 |
+| **Phase A：主体预训练（前 80% tokens，Stable LR）** | 英文 | `HuggingFaceTB/smollm-corpus` (`cosmopedia-v2` 精选切片) | ~5% | 合成教科书与概念讲解，提前注入结构化学科知识 |
+| **Phase A：主体预训练（前 80% tokens，Stable LR）** | 中文 | `opencsg/chinese-fineweb-edu-v2`（或 `BAAI/CCI3-HQ` / `TeleAI/Chinese-FineWeb-Edu`） | ~35% | 高质量中文教育与百科文本，奠定 C-Eval / CMMLU 与中文流畅表达 |
+| **Phase B：高密度退火（最后 20% tokens，WSD Decay）** | 英文 | `FineWeb-Edu` 最高分切片（`int_score >= 4`）+ `Cosmopedia-v2`（教科书/问答）+ 少量 `Wikipedia-EN` | ~62% | 学习率衰减期提高教科书/百科/知识问答密度，显著拉升 **ARC / MMLU / HellaSwag** |
+| **Phase B：高密度退火（最后 20% tokens，WSD Decay）** | 中文 | 中文高质量教育高分切片 + `Wikipedia-ZH` + 精选中文百科/STEM 科普文本（**严禁混入任何评测集**） | ~38% | 在退火阶段拉升 **C-Eval / CMMLU** 约 +3~6 个百分点 |
+
+### 4.3 高效数据存储与防污染设计
+- **二进制 Shard 格式**：多进程（32–48 workers）分词后打包为连续 `uint16` `.bin` 分片（每个分片约 100M tokens，~200 MB），`Phase A` 与 `Phase B` 分目录存储，文档间插入 `<|endoftext|>`，训练时用 `np.memmap` 零拷贝采样。
+- **固定留出验证集**：切分独立、永不参与训练的 `val_en.bin`（~10M tokens）与 `val_zh.bin`（~10M tokens），全周期监控英文/中文 Val Loss 与 **BPB（Bits-Per-Byte）**。
+- **数据来源清单**：自动生成 `configs/datasets.yaml` 记录精确数据集 ID、公开 URL、过滤规则、样本数与 Token 统计（供报告引用）。
+
+---
+
+## 5. 预训练超参、Blackwell 加速与 Model Soup
+
+### 5.1 Phase 2 五分钟吞吐校准 + Blackwell FP8 探测（强制门槛）
+在启动 4.5 天主预训练前，暂停 3 个 vLLM 容器并运行 `scripts/benchmark_throughput.py`（5 分钟）：
+1. 分别实测 `modern-600m` 与 `modern-760m` 在 **BF16 + `torch.compile` + SDPA** 下的真实 `tokens/sec`、MFU 和峰值显存（调优 `micro_batch_size` 使显存落在 65–75 GB 高效区间）。
+2. **可选 FP8 探测**：若安装了 `torchao`，顺手测试 Blackwell Float8 线性层吞吐与 200-step 短测 loss 一致性——仅当 **实测提速 > 1.3× 且短测 loss 无退化/无梯度异常** 时启用 FP8，否则无条件采用最稳妥的原生 **BF16**。
+3. 按 `Budget_Hours = 105`（预留 10% 评测与保存余量）计算两档可完成的 Token 总数，自动按 3.2 节规则锁定唯一主模型配置写入 `configs/pretrain_main.yaml`。
+
+### 5.2 主预训练优化器与 WSD 调度（防 DDL 风险设计）
+- **混合精度与算子融合**：原生 `torch.bfloat16`（或经验证的 FP8）+ `torch.compile(model)` + `AdamW(..., fused=True)` + PyTorch SDPA (FlashAttention)
+- **全局有效 Batch Size**：`~524,288 tokens/step`（`256` × `2048`，视吞吐可提升至 `~1M tokens/step` 用于 760M 档）
+- **优化器**：AdamW，`beta1=0.9`, `beta2=0.95`, `eps=1e-8`, `weight_decay=0.1`（1D 参数如 RMSNorm / Embedding 不加 weight decay），梯度裁剪 `max_grad_norm=1.0`
+- **学习率（WSD：Warmup-Stable-Decay）**：
+  - `modern-600m`：Peak LR `4.5e-4` → Decay 末期降至 `1e-5`
+  - `modern-760m`：Peak LR `4.0e-4` → Decay 末期降至 `1e-5`
+  - **Warmup**：前 2% steps 线性升温
+  - **Stable（Phase A，78% steps）**：恒定 Peak LR 训练主体双语语料
+  - **Decay / Annealing（Phase B，20% steps）**：余弦/1-sqrt 衰减至 `1e-5`，同时切换至高知识密度退火语料分片
+  - **DDL 安全阀**：由于 Stable 阶段学习率恒定，若 12 月 4 日晚进度略慢于预期，可随时提前切入最后 ~18–20 小时的 Phase B 退火收口，确保 12 月 5 日上午准时产出充分收敛的成品基座！
+- **断点续训、轨迹快照与 Checkpoint Averaging（Model Soup）**：
+  - 每 1000 steps 保存 rolling `latest` 完整状态（模型/优化器/scheduler/数据游标/RNG），支持中断一键续训。
+  - 在关键里程碑（如 **3B / 8B / 14B / Final** tokens）保留只读快照用于绘制能力演化曲线。
+  - **Model Soup（`scripts/average_checkpoints.py`）**：在 Phase B 退火最后 20% 步数中等距保存最后 **4–5 个 checkpoints**，训练结束后做等权（或验证集 Loss 网格搜索加权）参数平均，对比单点末期权重与 Soup 权重在 Val BPB 和核心 Benchmark 上的提升，择优作为最终 `Base` 模型！
+
+---
+
+## 6. 三阶段后训练：通用 SFT → 具身 SFT (Full vs LoRA) → 轻量 DPO
+
+### 6.1 Stage 1：通用中英指令微调（General Chat SFT）
+- **目标**：将续写型 Base 模型转化为能准确遵循中英指令、具备清晰多轮对话能力的 Instruct 模型。
+- **数据构建**（约 150k–200k 高质量中英样本，比例约 55% EN + 45% ZH，统一转为 ChatML 格式）：
+  - 英文：精选 `HuggingFaceTB/smoltalk`（过滤超长 >2048 与低质样本）
+  - 中文：精选高质量开源中文指令集（如 `BelleGroup/train_0.5M_CN` / `ShareGPT-CN` / `Magpie-Qwen2-Pro-ZH` 清洗去重子集）
+- **训练细节**：严格 Assistant Loss Masking（Prompt token 设为 `-100`）；全参 SFT，2 epochs，LR `2e-5`（Cosine decay，warmup 5%），预计 1.5–2.5 小时。
+
+### 6.2 Stage 2：具身智能特定任务微调 + Full-SFT vs LoRA 策略对照
+紧扣《具身智能》课程主题，将“特定任务”定义为：**自然语言指令（中/英）→ 机器人高层结构化动作规划（JSON Skill Plan）**。
+
+- **输入输出 Schema 示例**：
+  - **System Prompt**：给定机器人原子技能集（`navigate_to`, `pick_up`, `place_on`, `open`, `close`, `toggle_on`, `toggle_off`, `slice`, `clean`, `hand_over`, `inspect`）与当前场景可见物体列表。
+  - **User Input（中/英）**：例如 `"场景物体：[餐桌, 苹果, 水果刀, 盘子, 水槽]。请帮我把苹果洗干净切好放到餐桌的盘子里。"` 或对应英文指令。
+  - **Assistant Output（严格 JSON）**：
+    ```json
+    {
+      "goal": "Wash and slice the apple, then place it on the plate on the dining table",
+      "feasible": true,
+      "plan": [
+        {"step": 1, "action": "pick_up", "target": "apple"},
+        {"step": 2, "action": "navigate_to", "target": "sink"},
+        {"step": 3, "action": "clean", "target": "apple"},
+        {"step": 4, "action": "navigate_to", "target": "dining_table"},
+        {"step": 5, "action": "place_on", "target": "apple", "receptacle": "plate"},
+        {"step": 6, "action": "pick_up", "target": "knife"},
+        {"step": 7, "action": "slice", "target": "apple"},
+        {"step": 8, "action": "place_on", "target": "knife", "receptacle": "dining_table"}
+      ]
+    }
+    ```
+  - 包含约 12%–15% 的**不可行/缺物体拒答样本**（`feasible: false` + `reason`），避免模型对不存在物体盲目幻觉。
+- **数据集构建与程序化状态机校验**：
+  - 基于公开具身规划数据集（如 ALFRED / VirtualHome / SayCan 风格开源任务与结构化双语模板），编写确定性**具身世界状态机模拟器**（校验每一步前置条件：如容器需先 `open` 才能取物、机械手不能同时持两物、目标物体必须在场景中），构建：
+    - 训练集：~18,000–25,000 条中英双语规划样本（混入 ~20% Stage 1 通用对话回放数据以防遗忘）
+    - 验证集：500 条
+    - **留出测试集**：**500 条**（250 英文 + 250 中文，未见场景组合 + 不可行指令）
+- **微调策略对照实验（任务 4 拿高分关键）**：
+  - 原生手写 `LoRALinear`（`src/model/lora.py`，不依赖 `peft` 黑盒，注入 Q/K/V/O + Gate/Up/Down，`r=16, alpha=32, dropout=0.05`，支持无损 `merge_and_unload()`）。
+  - 从同一个 Stage 1 模型出发，在完全相同的 Stage 2 具身数据上分别跑：
+    1. **Full-Parameter SFT**（LR `1e-5`）
+    2. **LoRA SFT**（LR `1e-4`，可训练参数占比 ~1.5%–2.5%）
+  - 完整对比可训练参数占比、峰值显存、训练耗时、具身 500 题测试集指标及核心 Benchmark 遗忘幅度。
+
+### 6.3 Stage 3：具身规划轻量 DPO 对齐（仅需 ~1–2 小时，锦上添花）
+- **原理与构造（全自动零人工标注）**：
+  - 使用 Stage 2 最优 SFT 模型在训练集子集（~4,000 条指令）上以 `temperature=0.8` 采样生成多条候选规划；
+  - 通过上述**确定性状态机模拟器**自动判分，筛选出真实 `(prompt, chosen=状态机验证通过的标准合法规划, rejected=模型采样出的 JSON 破损/违反物理前置条件/幻觉物体规划)` 偏好对（约 2,000–4,000 对）；
+  - 使用原生手写 **DPO Loss**（`src/training/trainer_dpo.py`，`beta=0.1`，LR `5e-6`，1–2 epochs，可采用 LoRA 节省参考模型显存或直接全参 + 缓存 reference logprobs）完成偏好优化。
+- **收益**：进一步显著提升 JSON 合法率、物理前置条件通过率与不可行任务拒答准确率，同时让项目工程完整覆盖 **Pretrain → SFT → LoRA 对比 → DPO** 现代 LLM 全流程。
+
+---
+
+## 7. 核心能力 Benchmark 评测体系（汇报核心）
+
+本评测体系严格遵循**“聚焦模型核心能力、剔除边缘/高噪声基准、全程权威工具标准化复现”**原则。
+
+### 7.1 明确剔除的边缘/低信噪比 Benchmark
+针对 0.6B–0.76B 从零训练双语模型，**不引入**：
+- `GSM8K / MATH / HumanEval / MBPP / GPQA / BBH`：属高阶涌现/代码数学专精能力，非通用基座核心短板评测，该算力下信噪比偏低。
+- `TruthfulQA / RealToxicityPrompts / Needle-in-a-Haystack`：属安全对齐或超长上下文边缘能力。
+
+### 7.2 选定的核心能力 Benchmark 矩阵（4 大核心维度）
+
+全部通过 `lm-evaluation-harness` 对接自定义 HF Wrapper（`src/eval/hf_wrapper.py`）统一跑出，确保评测口径与业界一致：
+
+| 核心能力维度 | Benchmark | 语言 | 评测设定 | 主汇报指标 | 选型意义 |
+| :--- | :--- | :---: | :---: | :--- | :--- |
+| **1. 语言建模基础** | `Val Set (EN / ZH)` | EN + ZH | 留出验证集 | **BPB (Bits-Per-Byte)** & PPL | 跨词表公平衡量最底层的下一词预测能力 |
+| **1. 语言建模基础** | `WikiText-2` | EN | 0-shot | Word PPL / BPB | 经典语言模型标准困惑度基准 |
+| **1. 语言建模基础** | `LAMBADA (OpenAI)` | EN | 0-shot | `acc` & `ppl` | 长程上下文精准预测最末关键词能力 |
+| **2. 常识与物理推理** | `HellaSwag` | EN | 0-shot | `acc_norm` (随机 25%) | 最权威的日常常识补全基准，区分度极平滑 |
+| **2. 常识与物理推理** | `PIQA` | EN | 0-shot | `acc_norm` (随机 50%) | **物理交互常识推理**，与具身智能天然契合 |
+| **2. 常识与物理推理** | `WinoGrande` | EN | 0-shot | `acc` (随机 50%) | 语境指代消解与逻辑常识 |
+| **3. 中英世界知识** | `ARC-Easy` | EN | 0-shot | `acc_norm` (随机 25%) | 基础科学知识问答，FineWeb-Edu 上区分度极高 |
+| **3. 中英世界知识** | `ARC-Challenge` | EN | 0-shot | `acc_norm` (随机 25%) | 进阶科学推理与知识综合 |
+| **3. 中英世界知识** | `MMLU` | EN | 5-shot | `acc` (随机 25%) | 英文综合学科核心知识基准 |
+| **3. 中英世界知识** | `C-Eval` | ZH | 5-shot | `acc` (随机 25%) | 中文综合学科核心知识基准 |
+| **3. 中英世界知识** | `CMMLU` | ZH | 5-shot | `acc` (随机 25%) | 中文多领域核心知识基准（与 MMLU 对称） |
+| **4. 特定下游任务（具身规划）** | `Embodied-Plan-Test (500)` | EN + ZH | 0-shot (Chat) | **JSON 合法率 / 状态机可执行率 / Step F1 / 不可行拒答 Acc** | 量化展示 Base → Full-SFT / LoRA → DPO 演进 |
+
+### 7.3 横向对比基线与纵向演化追踪
+1. **横向公开基线对照**：在 `outputs/FINAL_METRICS_REPORT.md` 中使用同口径 `lm-eval` 对比：
+   - 同参数/经典基线：`GPT-2 Medium (355M)`、`Pythia-410M`、`SmolLM-360M`、`GPT-2 Large (774M)`
+   - 工业万亿级 Token 参考上界：`Qwen2.5-0.5B`（注明其训练 Token 量为 18T，作为工业界参考标尺）
+2. **纵向训练轨迹**：对 `3B / 8B / 14B / Final / Final-Soup` checkpoints 跑核心基准子集（BPB + HellaSwag + PIQA + ARC-E + MMLU + C-Eval），生成能力涌现曲线。
+3. **后训练演化对比**：完整对比 `Base (Soup) → Stage 1 Chat-SFT → Stage 2 Embodied (Full-SFT) → Stage 2 Embodied (LoRA) → Stage 3 Embodied (DPO)`。
+
+---
+
+## 8. 监控、可视化与推理部署
+
+### 8.1 本地实验监控（零外部账号依赖）
+- **TensorBoard**：写入 `outputs/tb/<run_name>/`，记录 `train/loss`, `val/en_loss`, `val/zh_loss`, `val/en_bpb`, `val/zh_bpb`, `lr`, `grad_norm`, `throughput_tok_s`, `gpu_mem_gb`。
+- **结构化日志**：同步追加写入 `outputs/logs/<run_name>.jsonl`。
+- **自动出图脚本**（`scripts/plot_curves.py`）：一键生成高清 PNG 图表到 `report/figures/`：
+  1. `ablation_gpt2_vs_modern.png`（经典 GPT-2 vs 现代 GPT Loss/BPB 对比）
+  2. `pretrain_loss_and_bpb.png`（主模型中英文预训练 Loss/BPB 曲线，标出 WSD 退火起点）
+  3. `benchmark_trajectory.png`（核心 Benchmark 随 Token 数增长与 Model Soup 收益曲线）
+  4. `posttrain_comparison.png`（Base / Full-SFT / LoRA / DPO 在具身规划与通用保持度上的对比）
+
+### 8.2 推理与部署展示
+- **`src/inference/generate.py`**：支持 KV-Cache、`temperature`、`top_p`、`top_k`、`repetition_penalty`、流式输出（Generator）与推理速度测速（tokens/s）。
+- **`src/inference/chat_cli.py`**：终端交互式对话程序，支持切换 Base 续写 / 通用对话 / 具身任务规划三种模式。
+- **`src/inference/web_demo.py`**：轻量 **Gradio Web 界面**，支持实时流式生成、采样参数调节、模型权重切换（Base / Chat SFT / Embodied Full-SFT / LoRA / DPO）及具身规划 JSON 实时状态机合法性校验展示。
+
+---
+
+## 9. 推荐代码目录结构（Codex 实现蓝图）
+
+```text
+hw3-llm-from-scratch/
+├── PLAN.md                         # 本工程规格书
+├── README.md                       # 开源主页：架构亮点、参数表、Benchmark 总表、复现指南、数据集来源链接
+├── LICENSE                         # MIT License
+├── .gitignore                      # 忽略大文件、数据、权重、TB 日志
+├── requirements.txt                # Python 依赖清单
+├── environment.yml                 # Conda 环境导出文件
+├── configs/
+│   ├── datasets.yaml               # 公开数据源 URL、两阶段配比与采样配置
+│   ├── tokenizer.yaml              # 49152 双语 Byte-level BPE 配置
+│   ├── model_ablation_gpt2.yaml    # 123M 经典 GPT-2 对照配置
+│   ├── model_ablation_modern.yaml  # 123M 现代 GPT 对照配置
+│   ├── model_main_600m.yaml        # 594M 主力现代 GPT 候选配置（二选一）
+│   ├── model_main_760m.yaml        # 758M 冲刺现代 GPT 候选配置（二选一）
+│   ├── pretrain_main.yaml          # 主预训练 WSD 两阶段超参配置（经吞吐校准后锁定）
+│   ├── sft_general.yaml            # Stage 1 通用双语 SFT 配置
+│   ├── sft_embodied.yaml           # Stage 2 具身规划全参 / LoRA 配置
+│   └── dpo_embodied.yaml           # Stage 3 具身规划轻量 DPO 配置
+├── src/
+│   ├── __init__.py
+│   ├── tokenizer/
+│   │   ├── train_tokenizer.py      # 从零训练 48k 中英 Byte-level BPE
+│   │   └── inspect_tokenizer.py    # 词表与中英压缩率对比报告
+│   ├── data/
+│   │   ├── download_pretrain.py    # 流式下载 Phase A / Phase B EN+ZH 公开语料并记录来源
+│   │   ├── prepare_shards.py       # 多进程分词打包为 uint16 memmap 分片 + 留出验证集
+│   │   ├── pretrain_dataset.py     # 零拷贝 memmap 两阶段课程预训练 Dataset
+│   │   ├── prepare_sft.py          # 清洗构建 Stage 1 通用中英 ChatML 数据
+│   │   ├── embodied_sim.py         # 确定性具身世界状态机模拟器（前置条件 & 合法性检验）
+│   │   ├── prepare_embodied.py     # 构建带状态机验证的 Stage 2 具身规划数据与 500 题测试集
+│   │   ├── prepare_dpo.py          # 采样并经状态机自动筛选 Stage 3 DPO 偏好对
+│   │   └── sft_dataset.py          # 支持严格 Assistant Loss Masking 的 SFT/DPO Dataset
+│   ├── model/
+│   │   ├── config.py               # GPTConfig（支持 classic_gpt2 / modern_gpt 切换）
+│   │   ├── layers.py               # RMSNorm, RoPE, QK-Norm, GQA/MHA + KVCache, SwiGLU/GELU
+│   │   ├── gpt.py                  # GPTForCausalLM 主模型、权重初始化、前向与参数统计
+│   │   └── lora.py                 # 原生手写 LoRALinear 注入、冻结、保存与 merge_and_unload
+│   ├── training/
+│   │   ├── trainer_pretrain.py     # BF16(可选FP8) + torch.compile + WSD 两阶段课程 + 断点续训
+│   │   ├── trainer_sft.py          # 支持 Full-SFT 与 LoRA 的统一微调训练器
+│   │   ├── trainer_dpo.py          # 原生手写 DPO 偏好对齐训练器
+│   │   └── utils.py                # 随机种子、梯度范数、WSD 调度、checkpoint 管理
+│   ├── eval/
+│   │   ├── hf_wrapper.py           # 将自研 GPT 封装为标准 HF PreTrainedModel（对接 lm-eval）
+│   │   ├── run_benchmarks.py       # 一键运行全部核心 Benchmark（lm-eval + BPB）并汇总表格
+│   │   └── eval_embodied.py        # 具身规划 500 题测试集自动评测（JSON/状态机可执行率/F1）
+│   └── inference/
+│       ├── generate.py             # KV-Cache 流式采样引擎 + 推理吞吐测速
+│       ├── chat_cli.py             # CLI 交互演示（Base / Chat / Embodied 模式）
+│       └── web_demo.py             # 轻量 Gradio Web 演示界面（含状态机实时校验）
+├── scripts/
+│   ├── count_params.py             # 精确参数量与模块占比统计
+│   ├── benchmark_throughput.py     # Phase 2 五分钟 RTX 6000D 吞吐与 FP8 校准脚本
+│   ├── average_checkpoints.py      # Phase 4 退火末期 Checkpoint Averaging (Model Soup)
+│   ├── plot_curves.py              # 自动读取 JSONL/JSON 生成报告配图 PNG
+│   └── generate_final_report.py    # 汇总生成 outputs/FINAL_METRICS_REPORT.md
+├── tests/                          # 单元测试（前向/反向、KV-Cache 一致性、LoRA merge、DPO loss、Loss Masking、状态机校验）
+├── data/                           # （Git 忽略）原始与预处理数据分片
+├── checkpoints/                    # （Git 忽略）分词器、预训练与微调权重
+├── outputs/                        # 日志、Benchmark 汇总表、FINAL_METRICS_REPORT.md
+└── report/figures/                 # 自动生成的实验曲线 PNG
+```
+
+---
+
+## 10. 紧扣 12 月 7 日 DDL 的 8 天执行计划与验收门槛
+
+| 阶段 | 日期窗口 | 核心任务 | 强制验收标准（Gate） |
+| :--- | :---: | :--- | :--- |
+| **Phase 0：基础设施** | 11/29 晚 – 11/30 早 | 初始化独立 Git 仓库（MIT + `.gitignore`）；创建 `llm-scratch` Conda 环境并验证 RTX 6000D Blackwell BF16 + SDPA | GPU BF16 冒烟通过；`pytest` 正常；首次规范 commit 完成 |
+| **Phase 1：分词与数据管线** | 11/30 上午 – 下午 | 流式下载 Phase A/B 双语语料；从零训练 49152 BPE 分词器；多进程打包 `uint16` memmap 分片（≥22B tokens 储备）与留出 EN/ZH 验证集 | 无 `<unk>`、中文压缩率较 GPT-2 显著提升；验证集零重叠；I/O 不拖慢 GPU |
+| **Phase 2：模型、单测与 5 分钟吞吐校准** | 11/30 下午 | 实现 `GPTForCausalLM`、`KVCache`、`LoRA`、`hf_wrapper`、`embodied_sim` 与全部单测；**暂停 vLLM 跑 5 分钟吞吐校准 + FP8 探测** | `pytest` 100% 通过（KV-Cache 误差 `<1e-4`、LoRA merge 误差 `<1e-5`）；`lm-eval` 冒烟跑通；**二选一锁定 594M 或 758M 主配置** |
+| **Phase 3：架构消融对照** | 11/30 傍晚（~2h） | 相同 1.5B tokens 下训练 `classic_gpt2-123m` vs `modern_gpt-123m` 并评测 | 现代架构同算力下 Val BPB 与核心 Benchmark 明显胜出；生成 `ablation_gpt2_vs_modern.png` |
+| **Phase 4：主模型全量预训练 + Model Soup** | 11/30 晚 – 12/05 上午（~105–110h） | 启动唯一主模型 WSD 两阶段预训练（80% Stable + 20% 高密度退火）；留存 3B/8B/14B/Final 快照；末期 4–5 个 checkpoint 做 Model Soup | 全程无 NaN/Loss Spike；退火与 Model Soup 进一步压低 Val BPB 并拉升核心基准 |
+| **Phase 5：三阶段后训练（Chat SFT + Embodied Full/LoRA + 轻量 DPO）** | 12/05 下午 – 12/06 上午（~14–16h） | Stage 1 通用双语 SFT；构建 500 题具身测试集；同数据跑 Stage 2 Full-SFT vs LoRA 对比；自动筛选偏好对跑 Stage 3 轻量 DPO | 具身 JSON 合法率与状态机可执行率实现跨越式提升；Full-SFT vs LoRA vs DPO 对比数据齐全 |
+| **Phase 6：全量核心 Benchmark 与汇报汇总** | 12/06 下午 – 晚（~8h） | 跑齐全套 4 维核心 Benchmark（含公开基线、训练轨迹与后训练各阶段）；运行绘图与汇报生成脚本 | 产出 `outputs/FINAL_METRICS_REPORT.md`、`outputs/benchmark_summary.json` 及全部 `report/figures/*.png` |
+| **Phase 7：部署验收、恢复 vLLM 与开源收尾** | 12/07 全天（缓冲日） | 验收 CLI 与 Gradio Web UI；撰写双语开源 `README.md`；恢复 3 个 vLLM 容器；完成作业报告与提交 | Demo 流畅；仓库干净无大文件；vLLM 容器恢复 healthy；按时高质量提交 |
+
+---
+
+## 11. 最终工程汇报交付标准（`outputs/FINAL_METRICS_REPORT.md`）
+
+Codex 完成所有实验后，必须自动汇总生成 `outputs/FINAL_METRICS_REPORT.md`（同步保留结构化 `outputs/benchmark_summary.json`），核心包含以下 5 张硬核汇总表：
+
+1. **模型参数量与训练规格明细表**：最终选定档位（594M 或 758M）、总参数量、非嵌入参数量、各组件（Embedding / Attention / MLP / Norm）参数占比、上下文长度、词表大小与中英压缩率、实际训练总 Tokens、$D / N_{\text{non-emb}}$、实测吞吐（tok/s）、精度（BF16/FP8）与总耗时。
+2. **架构消融对照表（同算力 1.5B tokens）**：`Classic GPT-2 (~123M)` vs `Modern GPT (~123M)` 的 EN/ZH BPB、吞吐与核心 Benchmark 对比。
+3. **预训练核心能力 Benchmark 总表（含公开基线与 Model Soup 增益）**：
+   - 列：`EN BPB | ZH BPB | WikiText-2 | LAMBADA | HellaSwag | PIQA | WinoGrande | ARC-E | ARC-C | MMLU (5-shot) | C-Eval (5-shot) | CMMLU (5-shot)`
+   - 行：公开基线（`GPT-2 Medium 355M`, `Pythia-410M`, `SmolLM-360M`, `GPT-2 Large 774M`, `Qwen2.5-0.5B [工业上界参考]`）+ 本项目中间轨迹（`3B / 8B / 14B`）+ 本项目 `Final Base` + `Final Base (Model Soup)`。
+4. **后训练演进与策略对照表**：`Base (Soup)` vs `Stage 1 Chat-SFT` vs `Stage 2 Embodied Full-SFT` vs `Stage 2 Embodied LoRA` vs `Stage 3 Embodied DPO` 的可训练参数、显存、耗时、具身 500 题四项指标（JSON 合法率 / 状态机可执行率 / Step F1 / 不可行拒答 Acc），以及微调后核心 Benchmark 平均分变化（验证遗忘控制）。
+5. **推理性能与定性样例展示**：BF16 + KV-Cache 下的单卡生成速度（tokens/s）与显存占用，外加中英通用问答与具身任务规划（含不可行拒答）典型输出样例。

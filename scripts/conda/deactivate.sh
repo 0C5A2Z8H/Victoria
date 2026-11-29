@@ -1,0 +1,6 @@
+if [ "${LLM_SCRATCH_OLD_LD_SET-}" = x ]; then
+    export LD_LIBRARY_PATH="$LLM_SCRATCH_OLD_LD_PATH"
+else
+    unset LD_LIBRARY_PATH
+fi
+unset LLM_SCRATCH_OLD_LD_PATH LLM_SCRATCH_OLD_LD_SET
