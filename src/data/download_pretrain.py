@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import random
 import time
 from pathlib import Path
@@ -69,12 +70,15 @@ def fetch(name, index, *, temporary=False):
         f"https://huggingface.co/datasets/{repo}/resolve/{rev}/{file}",
         f"https://modelscope.cn/datasets/{repo}/resolve/master/{file}",
     ]
+    # Both mirrors must match the pinned Hugging Face LFS object.
+    if os.environ.get("PRETRAIN_PARQUET_MIRROR") == "modelscope":
+        urls.reverse()
     for attempt in range(6):
         offset = partial.stat().st_size if partial.exists() else 0
         started = time.monotonic()
+        url = urls[attempt % 2]
         try:
             if offset != item["size"]:
-                url = urls[1 if attempt in (3, 5) else 0]
                 with requests.get(
                     url,
                     headers={"Range": f"bytes={offset}-"},
@@ -105,6 +109,7 @@ def fetch(name, index, *, temporary=False):
                     {
                         "source": name,
                         "file": file,
+                        "mirror": url.split("/")[2],
                         "downloaded_bytes": item["size"] - offset,
                         "seconds": time.monotonic() - started,
                         "retry": attempt,
