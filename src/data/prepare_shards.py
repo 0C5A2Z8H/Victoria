@@ -10,6 +10,8 @@ import sqlite3
 import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
+from itertools import islice
 from pathlib import Path
 
 import numpy as np
@@ -41,7 +43,34 @@ def database():
     return con
 
 
-def ingest(con, source, matcher):
+def set_filter(matcher):
+    global benchmark_filter
+    benchmark_filter = matcher
+
+
+def clean_batch(batch, *, source, field, cutoff):
+    rows = []
+    for record in batch.to_pylist():
+        text = record["text"]
+        if not text or any(s in text for s in SPECIAL):
+            continue
+        key = identity(text)
+        split = partition(key)
+        if source.startswith("wiki") and split == "A":
+            continue
+        if source == "fineweb" and record[field] < (4 if split == "B" else 3):
+            continue
+        if split == "B" and source == "opencsg" and record[field] < cutoff:
+            continue
+        if split == "B" and source == "cosmopedia" and record[field] != "textbook":
+            continue
+        if next(benchmark_filter.iter(normalize(text)), None) is not None:
+            continue
+        rows.append((key, source, split, text, len(text.encode())))
+    return rows
+
+
+def ingest(con, source, matcher, workers=12):
     row = con.execute("SELECT file FROM cursors WHERE source=?", (source,)).fetchone()
     index = row[0] if row else 0
     parquet = pq.ParquetFile(fetch(source, index))
@@ -55,36 +84,26 @@ def ingest(con, source, matcher):
             scores = next(parquet.iter_batches(batch_size=16384, columns=["score"]))
             write_json(threshold, float(np.quantile(scores.column(0).to_numpy(), 0.8)))
         cutoff = json.loads(threshold.read_text())
-    with con:
-        for batch in parquet.iter_batches(
-            batch_size=1024, columns=["text"] + ([field] if field else [])
-        ):
-            rows = []
-            for record in batch.to_pylist():
-                text = record["text"]
-                if not text or any(s in text for s in SPECIAL):
-                    continue
-                key = identity(text)
-                split = partition(key)
-                if source.startswith("wiki") and split == "A":
-                    continue
-                if source == "fineweb" and record[field] < (4 if split == "B" else 3):
-                    continue
-                if split == "B" and source == "opencsg" and record[field] < cutoff:
-                    continue
-                if (
-                    split == "B"
-                    and source == "cosmopedia"
-                    and record[field] != "textbook"
-                ):
-                    continue
-                if next(matcher.iter(normalize(text)), None) is not None:
-                    continue
-                rows.append((key, source, split, text, len(text.encode())))
-            con.executemany(
-                "INSERT OR IGNORE INTO docs(digest,source,split,text,bytes) VALUES(?,?,?,?,?)",
-                rows,
-            )
+    batches = parquet.iter_batches(
+        batch_size=256, columns=["text"] + ([field] if field else [])
+    )
+    convert = partial(clean_batch, source=source, field=field, cutoff=cutoff)
+    # Keep the writer ordered and limit outstanding text, even on the largest source files.
+    with (
+        con,
+        ProcessPoolExecutor(
+            workers,
+            initializer=set_filter,
+            initargs=(matcher,),
+            mp_context=multiprocessing.get_context("spawn"),
+        ) as cleaners,
+    ):
+        while group := list(islice(batches, 2 * workers)):
+            for rows in cleaners.map(convert, group):
+                con.executemany(
+                    "INSERT OR IGNORE INTO docs(digest,source,split,text,bytes) VALUES(?,?,?,?,?)",
+                    rows,
+                )
         con.execute("INSERT OR REPLACE INTO cursors VALUES(?,?)", (source, index + 1))
 
 
@@ -106,23 +125,46 @@ def sample(con, matcher):
             < quota
         ):
             ingest(con, source, matcher)
-    selected = {}
+    sample_path = RAW / "tokenizer_sample.jsonl"
+    metadata = RAW / "tokenizer_sample.json"
+    if not metadata.exists() or not sample_path.exists():
+        selected = {}
+        temp = sample_path.with_suffix(".tmp")
+        digest = hashlib.sha256()
+        with temp.open("wb") as handle:
+            for source, quota in recipe.items():
+                seen = count = 0
+                query = "SELECT id,bytes FROM docs WHERE source=? AND split='A' ORDER BY digest"
+                for row_id, size in con.execute(query, (source,)):
+                    text = con.execute(
+                        "SELECT text FROM docs WHERE id=?", (row_id,)
+                    ).fetchone()[0]
+                    line = (json.dumps(text, ensure_ascii=False) + "\n").encode()
+                    handle.write(line)
+                    digest.update(line)
+                    seen += size
+                    count += 1
+                    if seen >= quota:
+                        break
+                selected[source] = {"bytes": seen, "documents": count}
+        temp.replace(sample_path)
+        write_json(
+            metadata,
+            {"sources": selected, "sha256": digest.hexdigest(), "quotas": recipe},
+        )
+    stats = json.loads(metadata.read_text())
+    if stats["quotas"] != recipe:
+        raise ValueError(
+            "Stored tokenizer sample belongs to a different sampling recipe"
+        )
 
     def documents():
-        for source, quota in recipe.items():
-            seen = 0
-            count = 0
-            query = "SELECT text,bytes FROM docs WHERE source=? AND split='A' ORDER BY digest"
-            for text, size in con.execute(query, (source,)):
-                yield text
-                seen += size
-                count += 1
-                if seen >= quota:
-                    break
-            selected[source] = {"bytes": seen, "documents": count}
+        with sample_path.open(encoding="utf-8") as handle:
+            for line in handle:
+                yield json.loads(line)
 
     train(documents(), TOK, spec["vocab_size"])
-    write_json(TOK / "sample.json", selected)
+    write_json(TOK / "sample.json", stats)
 
 
 def init_worker(path):

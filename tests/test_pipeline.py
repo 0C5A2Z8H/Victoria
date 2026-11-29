@@ -13,6 +13,19 @@ def test_byte_bpe_roundtrip_and_digits(tmp_path):
         assert tok.decode(tok.encode(value, add_special_tokens=False)) == value
     assert tok.convert_tokens_to_ids("<|endoftext|>") == 0
     assert len(tok.encode("12345", add_special_tokens=False)) == 5
+    from transformers import PreTrainedTokenizerFast
+
+    from src.tokenizer.train_tokenizer import SPECIAL
+
+    restored = PreTrainedTokenizerFast.from_pretrained(tmp_path)
+    assert restored.convert_tokens_to_ids(SPECIAL) == list(range(16))
+    assert restored.unk_token_id is None
+    rendered = restored.apply_chat_template(
+        [{"role": "user", "content": "你好"}],
+        tokenize=False,
+        add_generation_prompt=True,
+    )
+    assert rendered == "<|im_start|>user\n你好<|im_end|>\n<|im_start|>assistant\n"
 
 
 def test_cross_shard_window(tmp_path):
@@ -104,3 +117,25 @@ def test_ingest_filters_and_deduplicates_before_sampling(tmp_path, monkeypatch):
     assert con.execute(
         "SELECT file FROM cursors WHERE source='fineweb'"
     ).fetchone() == (1,)
+
+
+def test_tokenizer_sample_can_be_consumed_on_trainer_thread(tmp_path, monkeypatch):
+    from src.data import prepare_shards as prep
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "configs").mkdir()
+    (tmp_path / "configs/tokenizer.yaml").write_text(
+        "sample_bytes: 200\nen_fraction: 0.55\nzh_fraction: 0.45\nvocab_size: 300\n"
+    )
+    monkeypatch.setattr(prep, "RAW", tmp_path)
+    monkeypatch.setattr(prep, "TOK", tmp_path / "tokenizer")
+    con = prep.database()
+    for source in ("fineweb", "cosmopedia", "opencsg"):
+        text = source * 100
+        con.execute(
+            "INSERT INTO docs(digest,source,split,text,bytes) VALUES(?,?,?,?,?)",
+            (identity(text), source, "A", text, len(text.encode())),
+        )
+    con.commit()
+    prep.sample(con, None)
+    assert (prep.TOK / "sample.json").is_file()

@@ -1,5 +1,6 @@
 """Resolve pinned Parquet inputs, resume downloads and verify their LFS SHA256."""
 
+import fcntl
 import hashlib
 import json
 import random
@@ -52,13 +53,19 @@ def catalog(name):
     return result
 
 
-def fetch(name, index):
+def fetch(name, index, *, prefetch=False):
     info = catalog(name)
     item = info["files"][index]
     path = RAW / name / Path(item["path"]).name
+    with path.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _download(name, info, item, path, prefetch)
+
+
+def _download(name, info, item, path, prefetch):
     if path.exists() and path.stat().st_size == item["size"]:
         return path
-    partial = path.with_suffix(".part")
+    partial = path.with_suffix(".prefetch.part" if prefetch else ".part")
     repo, rev, file = info["repo"], info["revision"], item["path"]
     urls = [
         f"https://huggingface.co/datasets/{repo}/resolve/{rev}/{file}",
@@ -113,3 +120,36 @@ def fetch(name, index):
             if attempt == 5:
                 raise
             time.sleep(2**attempt)
+
+
+def measure_ranges():
+    """Measure short ranged transfers separately from full file download rates."""
+    probes = {}
+    for name in CONFIG["sources"]:
+        info = catalog(name)
+        item = info["files"][0]
+        size = min(8 * 1024**2, item["size"])
+        url = f"https://huggingface.co/datasets/{info['repo']}/resolve/{info['revision']}/{item['path']}"
+        started = time.monotonic()
+        with requests.get(
+            url,
+            headers={"Range": f"bytes=0-{size - 1}"},
+            params={"range_probe": size},
+            stream=True,
+            timeout=(12, 60),
+        ) as response:
+            response.raise_for_status()
+            if response.status_code != 206:
+                raise ValueError(f"Range request not honored for {name}")
+            payload = response.raw.read(size)
+        if len(payload) != size or not payload.startswith(b"PAR1"):
+            raise ValueError(f"Invalid ranged Parquet sample for {name}")
+        probes[name] = {
+            "bytes": size,
+            "MB_s": size / (time.monotonic() - started) / 1e6,
+        }
+    write_json(RAW / "range_rates.json", probes)
+
+
+if __name__ == "__main__":
+    measure_ranges()

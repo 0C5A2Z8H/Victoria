@@ -1,5 +1,6 @@
 """Measure compression on the exact same held-out text with the two tokenizers."""
 
+import hashlib
 import json
 import sqlite3
 from pathlib import Path
@@ -9,11 +10,17 @@ from transformers import AutoTokenizer, PreTrainedTokenizerFast
 from src.data.download_pretrain import RAW, write_json
 
 
+def gpt2_reference():
+    return AutoTokenizer.from_pretrained(
+        "openai-community/gpt2",
+        revision="607a30d783dfa663caf39e06633721c8d4cfcd7e",
+        cache_dir=RAW / "reference_tokenizer",
+    )
+
+
 def main():
     local = PreTrainedTokenizerFast.from_pretrained("checkpoints/tokenizer")
-    baseline = AutoTokenizer.from_pretrained(
-        "openai-community/gpt2", revision="607a30d783dfa663caf39e06633721c8d4cfcd7e"
-    )
+    baseline = gpt2_reference()
     con = sqlite3.connect(RAW / "documents.sqlite")
     report = {}
     for language, source in [("en", "fineweb"), ("zh", "opencsg")]:
@@ -38,6 +45,12 @@ def main():
             "chars_per_token": chars / counts[0],
             "bytes_per_token": byte_count / counts[0],
         }
+    report["training_sample"] = json.loads(
+        Path("checkpoints/tokenizer/sample.json").read_text()
+    )
+    report["tokenizer_sha256"] = hashlib.sha256(
+        Path("checkpoints/tokenizer/tokenizer.json").read_bytes()
+    ).hexdigest()
     write_json(Path("outputs/tokenizer_metrics.json"), report)
     print(json.dumps(report, ensure_ascii=False))
     if report["zh"]["improvement"] < 2.5:

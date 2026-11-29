@@ -3,27 +3,27 @@ sources:
   fineweb:
     repo: HuggingFaceFW/fineweb-edu
     prefix: sample/100BT/
-    revision: 87f09149ef47
+    revision: 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9
     lang: en
   cosmopedia:
     repo: HuggingFaceTB/smollm-corpus
     prefix: cosmopedia-v2/
-    revision: 3ba9d6057741
+    revision: 3ba9d605774198c5868892d7a8deda78031a781f
     lang: en
   opencsg:
     repo: opencsg/chinese-fineweb-edu-v2
     prefix: data/
-    revision: 7e42b3de2c11
+    revision: 7e42b3de2c11c50510b28ebc3377fd6554c2009b
     lang: zh
   wiki_en:
     repo: wikimedia/wikipedia
     prefix: 20231101.en/
-    revision: b04c8d1ceb2f
+    revision: b04c8d1ceb2f5cd4588862100d08de323dccfbaa
     lang: en
   wiki_zh:
     repo: wikimedia/wikipedia
     prefix: 20231101.zh/
-    revision: b04c8d1ceb2f
+    revision: b04c8d1ceb2f5cd4588862100d08de323dccfbaa
     lang: zh
 mix:
   A: {fineweb: 0.60, cosmopedia: 0.05, opencsg: 0.35}
