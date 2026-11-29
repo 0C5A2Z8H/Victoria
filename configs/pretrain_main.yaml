@@ -1,11 +1,12 @@
-# Pending the optimized throughput probe and the user's final model selection.
-model: null
-precision: null
-target_tokens: null
+model: configs/model_main_600m.yaml
+precision: fp8
+target_tokens: 10113864045
 global_tokens: 524288
-micro_batch_size: null
-peak_lr: null
+micro_batch_size: 16
+peak_lr: 0.00045
 seed: 601
 wall_hours: 155
 net_hours: 139.5
-prepare_tokens: null
+prepare_tokens:
+  A: 8495353037
+  B: 2124204211

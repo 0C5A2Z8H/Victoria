@@ -87,9 +87,18 @@ def test_probe_budget_and_divisors():
     assert p["tokens_per_non_embedding_parameter"] == pytest.approx(20.088)
     traces = [{"loss": 2.0, "grad_norm": 1.0}] * 200
     assert compare_traces(traces, traces)["passed"]
-    assert not compare_traces(traces, traces[:-1] + [{"loss": 2.06, "grad_norm": 1}])[
+    spike = {"loss": 2.06, "grad_norm": 2.0}
+    result = compare_traces(traces, traces[:-1] + [spike])
+    assert result["passed"] and result["abs_delta_of_last20_means"] == pytest.approx(
+        0.003
+    )
+    assert not compare_traces(traces, traces[:-20] + [spike] * 20)["passed"]
+    assert not compare_traces(traces, [{"loss": 2, "grad_norm": 2.01}] + traces[1:])[
         "passed"
     ]
+    assert not compare_traces(
+        traces, [{"loss": float("nan"), "grad_norm": 1}] + traces[1:]
+    )["passed"]
 
 
 def test_gradient_clip_and_nan_stop():

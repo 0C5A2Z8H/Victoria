@@ -1,7 +1,9 @@
-"""Run the three optimized candidates and record their budgets for human selection."""
+"""Measure optimized candidates or compare 594M precision on matched batches."""
 
+import argparse
 import gc
 import json
+import math
 from pathlib import Path
 from statistics import mean
 
@@ -13,25 +15,40 @@ from src.data.download_pretrain import write_json
 from src.model.gpt import GPTConfig
 from src.training.trainer_pretrain import (
     TrainingData,
+    compiled_loss,
     make_optimizer,
     tokenizer_signature,
     train_step,
     training_model,
 )
 
+SPEEDUP_GATE = 1.2
+MICRO = 4
+
 
 def short_run(precision):
-    """200 matched AdamW updates, one real 2048-token sequence per update."""
+    """200 matched AdamW updates, four real 2048-token sequences per update."""
     arch = GPTConfig(**yaml.safe_load(Path("configs/model_main_600m.yaml").read_text()))
     data = TrainingData("data/processed", arch.max_seq_len, 601, tokenizer_signature())
     torch.manual_seed(601)
     model = training_model(arch, precision)
     opt = make_optimizer(model, PEAK_LR)
+    forward = compiled_loss(model)
     trace = []
     for i in range(200):
-        row = train_step(model, opt, data, "A", arch.max_seq_len, 1, PEAK_LR, "cuda")
+        row = train_step(
+            model,
+            opt,
+            data,
+            "A",
+            arch.max_seq_len * MICRO,
+            MICRO,
+            PEAK_LR,
+            "cuda",
+            forward,
+        )
         trace.append({"loss": row["loss"], "grad_norm": row["grad_norm"]})
-        if (i + 1) % 50 == 0:
+        if (i + 1) % 25 == 0:
             print(f"stability {precision} {i + 1}/200", flush=True)
     return trace
 
@@ -39,24 +56,89 @@ def short_run(precision):
 def compare_traces(bf, fp):
     if len(bf) != 200 or len(fp) != 200:
         raise ValueError("The stability comparison requires 200 paired steps")
-    differences = [abs(a["loss"] - b["loss"]) for a, b in zip(bf, fp, strict=True)]
-    grad_ratio = max(v["grad_norm"] for v in fp) / max(v["grad_norm"] for v in bf)
+    finite = all(
+        math.isfinite(r[k])
+        for trace in (bf, fp)
+        for r in trace
+        for k in ("loss", "grad_norm")
+    )
+    if not finite:
+        return {"steps": 200, "all_finite": False, "passed": False}
+    bf_mean, fp_mean = [mean(r["loss"] for r in trace[-20:]) for trace in (bf, fp)]
+    delta = abs(fp_mean - bf_mean)
+    bf_peak, fp_peak = [max(r["grad_norm"] for r in trace) for trace in (bf, fp)]
+    ratio = fp_peak / bf_peak
     return {
         "steps": 200,
-        "tokens_per_step": 2048,
-        "max_abs_loss_delta": max(differences),
-        "mean_abs_loss_delta": mean(differences),
-        "peak_grad_norm_ratio": grad_ratio,
-        "passed": max(differences) <= 0.05 and grad_ratio <= 2,
+        "seed": 601,
+        "micro_batch": MICRO,
+        "tokens_per_step": MICRO * 2048,
+        "all_finite": finite,
+        "last20_mean_loss_bf16": bf_mean,
+        "last20_mean_loss_fp8": fp_mean,
+        "abs_delta_of_last20_means": delta,
+        "last20_mean_abs_pairwise_delta": mean(
+            abs(a["loss"] - b["loss"]) for a, b in zip(bf[-20:], fp[-20:], strict=True)
+        ),
+        "peak_grad_norm_bf16": bf_peak,
+        "peak_grad_norm_fp8": fp_peak,
+        "peak_grad_norm_ratio": ratio,
+        "passed": delta <= 0.03 and ratio <= 2.0,
         "bf16": bf,
         "fp8": fp,
     }
 
 
+def stability_check(runs):
+    speedup = runs["600m_fp8"]["tokens_s"] / runs["600m_bf16"]["tokens_s"]
+    result = {
+        "model": "600m",
+        "speedup": speedup,
+        "speedup_gate_exclusive": SPEEDUP_GATE,
+        "max_last20_mean_loss_delta": 0.03,
+        "max_peak_grad_norm_ratio": 2.0,
+        "fp8_eligible": False,
+    }
+    if speedup > SPEEDUP_GATE:
+        try:
+            bf = short_run("bf16")
+            torch.compiler.reset()
+            gc.collect()
+            torch.cuda.empty_cache()
+            fp = short_run("fp8")
+            result["stability"] = compare_traces(bf, fp)
+            result["fp8_eligible"] = result["stability"]["passed"]
+        except (FloatingPointError, RuntimeError) as exc:
+            # Numerical failure triggers BF16 fallback. Infrastructure errors must surface.
+            if "non-finite" not in str(exc).lower() and not isinstance(
+                exc, FloatingPointError
+            ):
+                raise
+            result["stability"] = {
+                "passed": False,
+                "all_finite": False,
+                "error": str(exc),
+            }
+    return result
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--stability-only",
+        action="store_true",
+        help="Reuse measured 594M throughput and run the updated acceptance test",
+    )
+    args = parser.parse_args()
     if torch.cuda.mem_get_info()[0] < 80_000_000_000:
         raise SystemExit("Exclusive GPU required")
     output = Path("outputs/optimized_probe.json")
+    if args.stability_only:
+        runs = json.loads(output.read_text())["candidates"]
+        result = stability_check(runs)
+        write_json(Path("outputs/594m_stability.json"), result)
+        print("FP8 eligible:", result["fp8_eligible"], flush=True)
+        return
     runs = {}
     report = {
         "device": torch.cuda.get_device_name(),
@@ -85,22 +167,13 @@ def main():
         torch.cuda.empty_cache()
     base, fp8 = runs["600m_bf16"], runs["600m_fp8"]
     if "tokens_s" in base and "tokens_s" in fp8:
-        speedup = fp8["tokens_s"] / base["tokens_s"]
-        report["fp8_speedup"] = speedup
-        report["fp8_eligible"] = False
+        result = stability_check(runs)
+        report.update(
+            fp8_speedup=result["speedup"], fp8_eligible=result["fp8_eligible"]
+        )
+        if "stability" in result:
+            report["stability"] = result["stability"]
         write_json(output, report)
-        if speedup > 1.3:
-            try:
-                bf = short_run("bf16")
-                torch.cuda.empty_cache()
-                fp = short_run("fp8")
-                stability = compare_traces(bf, fp)
-                report["stability"] = stability
-                report["fp8_eligible"] = stability["passed"]
-            except (FloatingPointError, RuntimeError) as exc:
-                report["stability"] = {"passed": False, "error": str(exc)}
-            write_json(output, report)
-    # The trainer config and shard targets are set only after the user's decision.
     print(
         json.dumps(
             {

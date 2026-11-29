@@ -45,8 +45,10 @@ conda activate llm-scratch
 python -m scripts.compare_precision
 ```
 
-结果写入 `outputs/optimized_probe.json`。MFU 的参考峰值为 BF16 148 TFLOPS、FP8 296 TFLOPS；FP8 模式只转换 Transformer 块的线性层。FP8 相对本轮 594M BF16 超过 1.3× 后，比较同初始化和同批次的 200 个小步（每步 2048 tokens），报告最大逐步 loss 绝对偏差和峰值梯度比。[HPE QuickSpecs](https://www.hpe.com/psnow/doc/c04123180)
+结果写入 `outputs/optimized_probe.json`。MFU 的参考峰值为 BF16 148 TFLOPS、FP8 296 TFLOPS；FP8 模式只转换 Transformer 块的线性层。594M FP8 提速超过 1.2× 后，运行 `python -m scripts.compare_precision --stability-only` 复用该轮吞吐，同初始化、同批次各训练 200 步，每步 4 × 2048 tokens。判据为全程 loss 和梯度范数有限、末 20 步平均 loss 之差的绝对值 ≤0.03、全程裁剪前峰值梯度范数之比 FP8/BF16 ≤2。[HPE QuickSpecs](https://www.hpe.com/psnow/doc/c04123180)
 
-主预训练按 155 小时墙钟、139.5 小时净训练预算计算。报告预计 tokens 及其与非嵌入参数量的比值后，由用户选定主模型，再填写 `configs/pretrain_main.yaml` 并分别为 A/B 多备 5%。两组 123M 消融各用 0.35B tokens，总计 ≤3 小时。消融、主预训练分别确认启动。所有训练于北京时间 2026-12-07 08:00 前结束，vLLM 在收到用户恢复通知后启动。
+主预训练按 155 小时墙钟、139.5 小时净训练预算计算。主模型为 594M，稳定性对照通过时采用 FP8，否则采用 BF16。训练目标按对应实测吞吐计算，每个阶段按实际步数切换点额外准备 5% 数据。两组 123M 消融各用 0.35B tokens，总计 ≤3 小时。消融、主预训练分别确认启动。所有训练于北京时间 2026-12-07 08:00 前结束，vLLM 在收到用户恢复通知后启动。
+
+2026-11-30 定档为 **594M FP8**，吞吐 20,139 tokens/s，较同档 BF16 提速 1.2134×。末 20 步平均 loss 绝对差 0.01870，峰值梯度范数比 1.2461。主训练目标为 10,113,864,045 tokens，A/B 分片累计目标分别为 8,495,353,037 和 2,124,204,211 tokens。原始三档探针保留当时 1.3× 门槛的判定。新门槛的结论和两条完整轨迹见 [200 步稳定性对照](outputs/594m_stability.json)，训练预算见 [主配置](configs/pretrain_main.yaml)。
 
 此前的 [BF16 校准](outputs/throughput.json)、[FP8 限时记录](outputs/compare_fp8.json) 和 [411M 报告](outputs/compare_411m.json) 保存了优化前的测量。
