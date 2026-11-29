@@ -1,0 +1,9 @@
+arch_type: modern_gpt
+vocab_size: 49152
+max_seq_len: 2048
+d_model: 1280
+n_layers: 30
+n_heads: 20
+n_kv_heads: 4
+d_ff: 3584
+tie_embeddings: true

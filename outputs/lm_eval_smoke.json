@@ -1,0 +1,21 @@
+{
+  "tasks": {
+    "arc_easy": {
+      "name": "arc_easy",
+      "alias": "arc_easy",
+      "sample_len": 4,
+      "acc,none": 0.25,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.25,
+      "acc_norm_stderr,none": "N/A"
+    }
+  },
+  "n_samples": {
+    "arc_easy": {
+      "original": 2376,
+      "effective": 4
+    }
+  },
+  "limit": 4,
+  "shots": 0
+}

@@ -1,0 +1,82 @@
+{
+  "model_ablation_gpt2": {
+    "total": 123591168,
+    "non_embedding": 85056000,
+    "components": {
+      "embedding": 38535168,
+      "attention": 28348416,
+      "mlp": 56669184,
+      "norm": 38400,
+      "untied_head": 0
+    },
+    "percent": {
+      "embedding": 31.18,
+      "attention": 22.937,
+      "mlp": 45.852,
+      "norm": 0.031,
+      "untied_head": 0.0
+    },
+    "forward_flops_per_token": 264259584,
+    "training_flops_per_token": 792778752
+  },
+  "model_ablation_modern": {
+    "total": 123883776,
+    "non_embedding": 86135040,
+    "components": {
+      "embedding": 37748736,
+      "attention": 18874368,
+      "mlp": 67239936,
+      "norm": 20736,
+      "untied_head": 0
+    },
+    "percent": {
+      "embedding": 30.471,
+      "attention": 15.236,
+      "mlp": 54.277,
+      "norm": 0.017,
+      "untied_head": 0.0
+    },
+    "forward_flops_per_token": 266618880,
+    "training_flops_per_token": 799856640
+  },
+  "model_main_600m": {
+    "total": 593838080,
+    "non_embedding": 530923520,
+    "components": {
+      "embedding": 62914560,
+      "attention": 117964800,
+      "mlp": 412876800,
+      "norm": 81920,
+      "untied_head": 0
+    },
+    "percent": {
+      "embedding": 10.595,
+      "attention": 19.865,
+      "mlp": 69.527,
+      "norm": 0.014,
+      "untied_head": 0.0
+    },
+    "forward_flops_per_token": 1344875520,
+    "training_flops_per_token": 4034626560
+  },
+  "model_main_760m": {
+    "total": 758211584,
+    "non_embedding": 682714112,
+    "components": {
+      "embedding": 75497472,
+      "attention": 154140672,
+      "mlp": 528482304,
+      "norm": 91136,
+      "untied_head": 0
+    },
+    "percent": {
+      "embedding": 9.957,
+      "attention": 20.33,
+      "mlp": 69.701,
+      "norm": 0.012,
+      "untied_head": 0.0
+    },
+    "forward_flops_per_token": 1692487680,
+    "training_flops_per_token": 5077463040
+  }
+}

@@ -1,0 +1,9 @@
+arch_type: classic_gpt2
+vocab_size: 49152
+max_seq_len: 1024
+d_model: 768
+n_layers: 12
+n_heads: 12
+n_kv_heads: 12
+d_ff: 3072
+tie_embeddings: true
