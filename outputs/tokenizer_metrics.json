@@ -1,0 +1,43 @@
+{
+  "en": {
+    "chars": 4511073,
+    "bytes": 4533339,
+    "local_tokens": 1041696,
+    "gpt2_tokens": 983585,
+    "improvement": 0.9442150109052929,
+    "chars_per_token": 4.330508132890977,
+    "bytes_per_token": 4.35188289097779
+  },
+  "zh": {
+    "chars": 2186708,
+    "bytes": 6159994,
+    "local_tokens": 1439887,
+    "gpt2_tokens": 4424550,
+    "improvement": 3.0728452996658766,
+    "chars_per_token": 1.5186663953490795,
+    "bytes_per_token": 4.278109323856664
+  },
+  "training_sample": {
+    "sources": {
+      "fineweb": {
+        "bytes": 1015392214,
+        "documents": 214195
+      },
+      "cosmopedia": {
+        "bytes": 84617849,
+        "documents": 22608
+      },
+      "opencsg": {
+        "bytes": 900008691,
+        "documents": 171408
+      }
+    },
+    "sha256": "3387fc418903fe573a19090bd96b7cdb376f733077ef789aa346d6c9033bf6c6",
+    "quotas": {
+      "fineweb": 1015384615,
+      "cosmopedia": 84615385,
+      "opencsg": 900000000
+    }
+  },
+  "tokenizer_sha256": "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8"
+}

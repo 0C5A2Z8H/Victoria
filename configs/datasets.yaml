@@ -28,3 +28,10 @@ sources:
 mix:
   A: {fineweb: 0.60, cosmopedia: 0.05, opencsg: 0.35}
   B: {fineweb: 0.50, cosmopedia: 0.12, opencsg: 0.34, wiki_en: 0.02, wiki_zh: 0.02}
+
+pilot:
+  validation_en_tokens: 10005482
+  validation_zh_tokens: 10000820
+  phase_a_tokens: 2000000350
+  phase_a_shards: 20
+  source_tokens: {fineweb: 1199345057, cosmopedia: 100289477, opencsg: 700365816}

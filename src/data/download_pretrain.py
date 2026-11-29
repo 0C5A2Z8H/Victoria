@@ -1,6 +1,5 @@
 """Resolve pinned Parquet inputs, resume downloads and verify their LFS SHA256."""
 
-import fcntl
 import hashlib
 import json
 import random
@@ -53,19 +52,18 @@ def catalog(name):
     return result
 
 
-def fetch(name, index, *, prefetch=False):
+def fetch(name, index, *, temporary=False):
     info = catalog(name)
     item = info["files"][index]
     path = RAW / name / Path(item["path"]).name
-    with path.with_suffix(".lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        return _download(name, info, item, path, prefetch)
-
-
-def _download(name, info, item, path, prefetch):
     if path.exists() and path.stat().st_size == item["size"]:
         return path
-    partial = path.with_suffix(".prefetch.part" if prefetch else ".part")
+    if temporary:
+        path = RAW / "stream-cache" / name / path.name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists() and path.stat().st_size == item["size"]:
+            return path
+    partial = path.with_suffix(".part")
     repo, rev, file = info["repo"], info["revision"], item["path"]
     urls = [
         f"https://huggingface.co/datasets/{repo}/resolve/{rev}/{file}",

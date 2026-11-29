@@ -20,4 +20,8 @@ python -m src.data.prepare_shards --a-tokens 2000000000
 python -m src.tokenizer.inspect_tokenizer
 ```
 
-程序按完整文档写入分片，在 manifest 中记录实际 token 数和 UTF-8 字节数。重新运行可从上次完成的分片恢复。训练数据、指纹缓存和模型文件保存在本地。
+程序按完整文档写入分片，在 manifest 中记录实际 token 数和 UTF-8 字节数。每处理完一个源 Parquet 就原子更新该阶段的 manifest，并记录每个来源的下一文件序号。重跑会从首个未提交的源文件继续。训练数据、指纹缓存和模型文件保存在本地。
+
+扩量时，程序分批读取 Parquet，在内存中用 Rust tokenizer 并行编码，直接写出 A/B 各自的 `uint16` 文件。Phase A 只检查评分、保留标记与固定验证文本的精确匹配。Phase B 额外筛除评测题目指纹。每个新增源文件在校验 LFS 摘要后读取，提交其分片后释放临时下载。分片按字节长度验收，manifest 绑定分词器签名。
+
+2026-11-29 的 Pilot 使用提交 `d1a5a84` 的取样与过滤方式。压缩率和真实数据量见 [分词器报告](outputs/tokenizer_metrics.json) 和 [Pilot 报告](outputs/pilot_report.json)。

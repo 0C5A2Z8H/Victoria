@@ -1,6 +1,5 @@
 """Load checksum-manifested uint16 shards and expose next-token training windows."""
 
-import hashlib
 import json
 from pathlib import Path
 
@@ -8,7 +7,7 @@ import numpy as np
 
 
 class Shards:
-    def __init__(self, directory, verify=False):
+    def __init__(self, directory):
         directory = Path(directory)
         self.manifest = json.loads((directory / "manifest.json").read_text())
         self.parts = []
@@ -16,13 +15,6 @@ class Shards:
             path = directory / record["file"]
             if path.stat().st_size != 2 * record["tokens"]:
                 raise ValueError(f"Invalid size for {path}")
-            if verify:
-                with path.open("rb") as handle:
-                    if (
-                        hashlib.file_digest(handle, "sha256").hexdigest()
-                        != record["sha256"]
-                    ):
-                        raise ValueError(f"Invalid digest for {path}")
             self.parts.append(np.memmap(path, dtype="<u2", mode="r"))
         self.ends = np.cumsum([len(p) for p in self.parts])
 

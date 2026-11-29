@@ -1,262 +1,270 @@
-"""Build the pilot and extend it using deterministic, resumable source cursors."""
+"""Append curriculum shards by processing one immutable Parquet input at a time."""
 
 import argparse
 import fcntl
 import hashlib
 import json
-import multiprocessing
 import os
-import sqlite3
 import time
-from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
-from functools import partial
-from itertools import islice
 from pathlib import Path
 
 import numpy as np
 import pyarrow.parquet as pq
-import yaml
-from huggingface_hub import HfFileSystem
 from tokenizers import Tokenizer
 
-from src.tokenizer.train_tokenizer import SPECIAL, train
+from src.tokenizer.train_tokenizer import SPECIAL
 
-from .corpus import identity, partition
 from .decontaminate import load_filter, normalize
 from .download_pretrain import CONFIG, RAW, catalog, fetch, write_json
 
 OUT = Path("data/processed")
 TOK = Path("checkpoints/tokenizer")
-SHARD = 100_000_000
+SHARD_SIZE = 100_000_000
 
 
-def database():
-    con = sqlite3.connect(RAW / "documents.sqlite")
-    con.executescript("""
-        PRAGMA journal_mode=WAL;
-        CREATE TABLE IF NOT EXISTS docs(id INTEGER PRIMARY KEY, digest BLOB UNIQUE,
-            source TEXT, split TEXT, text TEXT, bytes INTEGER);
-        CREATE INDEX IF NOT EXISTS scan ON docs(source,split,id);
-        CREATE TABLE IF NOT EXISTS cursors(source TEXT PRIMARY KEY, file INTEGER);
-    """)
-    return con
-
-
-def set_filter(matcher):
-    global benchmark_filter
-    benchmark_filter = matcher
-
-
-def clean_batch(batch, *, source, field, cutoff):
-    rows = []
-    for record in batch.to_pylist():
-        text = record["text"]
-        if not text or any(s in text for s in SPECIAL):
-            continue
-        key = identity(text)
-        split = partition(key)
-        if source.startswith("wiki") and split == "A":
-            continue
-        if source == "fineweb" and record[field] < (4 if split == "B" else 3):
-            continue
-        if split == "B" and source == "opencsg" and record[field] < cutoff:
-            continue
-        if split == "B" and source == "cosmopedia" and record[field] != "textbook":
-            continue
-        if next(benchmark_filter.iter(normalize(text)), None) is not None:
-            continue
-        rows.append((key, source, split, text, len(text.encode())))
-    return rows
-
-
-def ingest(con, source, matcher, workers=12):
-    row = con.execute("SELECT file FROM cursors WHERE source=?", (source,)).fetchone()
-    index = row[0] if row else 0
-    parquet = pq.ParquetFile(fetch(source, index))
-    field = {"fineweb": "int_score", "opencsg": "score", "cosmopedia": "format"}.get(
+def documents(path, source, phase, zh_cutoff=0, matcher=None, heldout=()):
+    field = {"fineweb": "int_score", "cosmopedia": "format", "opencsg": "score"}.get(
         source
     )
-    cutoff = 0
-    if source == "opencsg":
-        threshold = RAW / source / "p80.json"
-        if not threshold.exists():
-            scores = next(parquet.iter_batches(batch_size=16384, columns=["score"]))
-            write_json(threshold, float(np.quantile(scores.column(0).to_numpy(), 0.8)))
-        cutoff = json.loads(threshold.read_text())
-    batches = parquet.iter_batches(
-        batch_size=256, columns=["text"] + ([field] if field else [])
-    )
-    convert = partial(clean_batch, source=source, field=field, cutoff=cutoff)
-    # Keep the writer ordered and limit outstanding text, even on the largest source files.
-    with (
-        con,
-        ProcessPoolExecutor(
-            workers,
-            initializer=set_filter,
-            initargs=(matcher,),
-            mp_context=multiprocessing.get_context("spawn"),
-        ) as cleaners,
-    ):
-        while group := list(islice(batches, 2 * workers)):
-            for rows in cleaners.map(convert, group):
-                con.executemany(
-                    "INSERT OR IGNORE INTO docs(digest,source,split,text,bytes) VALUES(?,?,?,?,?)",
-                    rows,
-                )
-        con.execute("INSERT OR REPLACE INTO cursors VALUES(?,?)", (source, index + 1))
+    columns = ["text", field] if field else ["text"]
+    for batch in pq.ParquetFile(path).iter_batches(batch_size=256, columns=columns):
+        texts = []
+        for row in batch.to_pylist():
+            text = row["text"]
+            if (
+                not text
+                or text in heldout
+                or ("<|" in text and any(mark in text for mark in SPECIAL))
+            ):
+                continue
+            if source == "fineweb" and row[field] < (4 if phase == "B" else 3):
+                continue
+            if phase == "B" and source == "cosmopedia" and row[field] != "textbook":
+                continue
+            if phase == "B" and source == "opencsg" and row[field] < zh_cutoff:
+                continue
+            if (
+                matcher is not None
+                and next(matcher.iter(normalize(text)), None) is not None
+            ):
+                continue
+            texts.append(text)
+        if texts:
+            yield texts
 
 
-def sample(con, matcher):
-    spec = yaml.safe_load(Path("configs/tokenizer.yaml").read_text())
-    english = round(spec["sample_bytes"] * spec["en_fraction"])
-    chinese = round(spec["sample_bytes"] * spec["zh_fraction"])
-    if english + chinese != spec["sample_bytes"]:
-        raise ValueError("Tokenizer sampling fractions must sum to one")
-    mix = CONFIG["mix"]["A"]
-    fineweb = round(english * mix["fineweb"] / (mix["fineweb"] + mix["cosmopedia"]))
-    recipe = {"fineweb": fineweb, "cosmopedia": english - fineweb, "opencsg": chinese}
-    for source, quota in recipe.items():
-        while (
-            con.execute(
-                "SELECT coalesce(sum(bytes),0) FROM docs WHERE source=? AND split='A'",
-                (source,),
-            ).fetchone()[0]
-            < quota
-        ):
-            ingest(con, source, matcher)
-    sample_path = RAW / "tokenizer_sample.jsonl"
-    metadata = RAW / "tokenizer_sample.json"
-    if not metadata.exists() or not sample_path.exists():
-        selected = {}
-        temp = sample_path.with_suffix(".tmp")
-        digest = hashlib.sha256()
-        with temp.open("wb") as handle:
-            for source, quota in recipe.items():
-                seen = count = 0
-                query = "SELECT id,bytes FROM docs WHERE source=? AND split='A' ORDER BY digest"
-                for row_id, size in con.execute(query, (source,)):
-                    text = con.execute(
-                        "SELECT text FROM docs WHERE id=?", (row_id,)
-                    ).fetchone()[0]
-                    line = (json.dumps(text, ensure_ascii=False) + "\n").encode()
-                    handle.write(line)
-                    digest.update(line)
-                    seen += size
-                    count += 1
-                    if seen >= quota:
-                        break
-                selected[source] = {"bytes": seen, "documents": count}
-        temp.replace(sample_path)
-        write_json(
-            metadata,
-            {"sources": selected, "sha256": digest.hexdigest(), "quotas": recipe},
-        )
-    stats = json.loads(metadata.read_text())
-    if stats["quotas"] != recipe:
-        raise ValueError(
-            "Stored tokenizer sample belongs to a different sampling recipe"
-        )
-
-    def documents():
-        with sample_path.open(encoding="utf-8") as handle:
-            for line in handle:
-                yield json.loads(line)
-
-    train(documents(), TOK, spec["vocab_size"])
-    write_json(TOK / "sample.json", stats)
-
-
-def init_worker(path):
-    global encoder
-    os.environ["TOKENIZERS_PARALLELISM"] = "false"
-    encoder = Tokenizer.from_file(path)
-
-
-def encode(texts):
-    return [
-        np.asarray(item.ids + [0], dtype="<u2")
-        for item in encoder.encode_batch(texts, add_special_tokens=False)
-    ]
-
-
-def pack(con, matcher, split, goal, pool):
-    stage = split if split in {"A", "B"} else "val"
-    mix = CONFIG["mix"].get(split, {"fineweb" if split == "val_en" else "opencsg": 1.0})
-    directory = OUT / split
+def write_file(
+    batches, encoder, directory, stem, budget, shard_size=SHARD_SIZE, validation=None
+):
+    """Orphan outputs from an interrupted file are overwritten at the same names."""
     directory.mkdir(parents=True, exist_ok=True)
-    manifest = directory / "manifest.json"
-    signature = hashlib.sha256((TOK / "tokenizer.json").read_bytes()).hexdigest()
-    state = (
-        json.loads(manifest.read_text())
-        if manifest.exists()
-        else {"tokenizer": signature, "shards": [], "cursors": {}, "counts": {}}
-    )
-    if state["tokenizer"] != signature:
-        raise ValueError("Existing shards use a different tokenizer")
-    counts = Counter(state["counts"])
-    while sum(counts.values()) < goal:
-        index = len(state["shards"])
-        final = directory / f"{index:05}.bin"
-        temp = final.with_suffix(".tmp")
-        written = docs = raw_bytes = 0
-        # Whole document boundaries retain exact byte denominators for validation.
-        limit = min(SHARD, goal - sum(counts.values()))
+    records = []
+
+    def encoded():
+        for texts in batches:
+            for text, item in zip(
+                texts,
+                encoder.encode_batch(texts, add_special_tokens=False),
+                strict=True,
+            ):
+                yield text, np.asarray(item.ids + [0], dtype="<u2")
+
+    stream = encoded()
+    total = 0
+    while total < budget:
+        path = directory / f"{stem}-{len(records):03}.bin"
+        temp = path.with_suffix(".tmp")
+        tokens = byte_count = docs = 0
         with temp.open("wb") as out:
-            while written < limit:
-                source = min(mix, key=lambda s: counts[s] / mix[s])
-                cursor = state["cursors"].get(source, 0)
-                rows = con.execute(
-                    "SELECT id,text,bytes FROM docs WHERE source=? AND split=? AND id>? ORDER BY id LIMIT 1024",
-                    (source, stage, cursor),
-                ).fetchall()
-                if not rows:
-                    ingest(con, source, matcher)
-                    continue
-                ids = pool.map(
-                    encode,
-                    [[r[1] for r in rows[i : i + 32]] for i in range(0, len(rows), 32)],
-                )
-                arrays = (a for batch in ids for a in batch)
-                for (row_id, _, size), arr in zip(rows, arrays):
-                    out.write(arr.tobytes())
-                    written += len(arr)
-                    counts[source] += len(arr)
-                    raw_bytes += size
-                    docs += 1
-                    state["cursors"][source] = row_id
-                    if written >= limit:
-                        break
-        with temp.open("rb") as handle:
-            checksum = hashlib.file_digest(handle, "sha256").hexdigest()
-        temp.replace(final)
-        state["shards"].append(
+            for text, ids in stream:
+                out.write(ids)
+                tokens += len(ids)
+                byte_count += len(text.encode())
+                docs += 1
+                if validation is not None and len(validation) < 1024:
+                    validation.append(text)
+                if tokens >= shard_size or total + tokens >= budget:
+                    break
+        if not tokens:
+            temp.unlink()
+            break
+        if temp.stat().st_size != 2 * tokens:
+            raise OSError(f"Incorrect shard length: {temp}")
+        temp.replace(path)
+        records.append(
             {
-                "file": final.name,
-                "tokens": written,
+                "file": path.name,
+                "tokens": tokens,
+                "bytes": byte_count,
                 "documents": docs,
-                "bytes": raw_bytes,
-                "sha256": checksum,
             }
         )
-        state["counts"] = dict(counts)
-        write_json(manifest, state)
-        print(
-            json.dumps(
-                {
-                    "split": split,
-                    "tokens": sum(counts.values()),
-                    "timestamp": time.time(),
-                }
-            ),
-            flush=True,
-        )
-    if stage == "val":
+        total += tokens
+    return records
+
+
+def state(split, signature):
+    path = OUT / split / "manifest.json"
+    if not path.exists():
+        return {"tokenizer": signature, "shards": [], "counts": {}, "next_file": {}}
+    manifest = json.loads(path.read_text())
+    if manifest["tokenizer"] != signature:
+        raise ValueError(f"{split} tokenizer signature mismatch")
+    return manifest
+
+
+def append(phase, goal, encoder, signature, heldout=()):
+    mix = CONFIG["mix"][phase]
+    current = state(phase, signature)
+    other = state("B" if phase == "A" else "A", signature)
+    cursors = current["next_file"]
+    counts = current["counts"]
+    if sum(counts.values()) >= goal:
+        return
+    matcher = load_filter() if phase == "B" else None
+    for source, fraction in mix.items():
+        while counts.get(source, 0) < round(goal * fraction):
+            index = max(
+                cursors.get(source, 0),
+                other.get("next_file", {}).get(source, 0),
+            )
+            reserved_validation_files = int(source in {"fineweb", "opencsg"})
+            if index >= len(catalog(source)["files"]) - reserved_validation_files:
+                raise ValueError(f"Training files exhausted for {source}")
+            path = fetch(source, index, temporary=True)
+            cutoff = 0
+            if phase == "B" and source == "opencsg":
+                threshold = RAW / source / "p80.json"
+                if not threshold.exists():
+                    scores = next(
+                        pq.ParquetFile(path).iter_batches(
+                            batch_size=16384, columns=["score"]
+                        )
+                    )
+                    write_json(
+                        threshold, float(np.quantile(scores.column(0).to_numpy(), 0.8))
+                    )
+                cutoff = json.loads(threshold.read_text())
+            records = write_file(
+                documents(path, source, phase, cutoff, matcher, heldout),
+                encoder,
+                OUT / phase,
+                f"{source}-{index:05}",
+                round(goal * fraction) - counts.get(source, 0),
+            )
+            current["shards"].extend(records)
+            counts[source] = counts.get(source, 0) + sum(x["tokens"] for x in records)
+            cursors[source] = index + 1
+            write_json(OUT / phase / "manifest.json", current)
+            if path.is_relative_to(RAW / "stream-cache"):
+                path.unlink()
+            print(
+                json.dumps(
+                    {
+                        "split": phase,
+                        "source": source,
+                        "file_index": index,
+                        "tokens": sum(counts.values()),
+                        "timestamp": time.time(),
+                    }
+                ),
+                flush=True,
+            )
+
+
+def training_texts(source):
+    for index in range(len(catalog(source)["files"]) - 1):
+        for batch in documents(fetch(source, index), source, "A"):
+            yield from batch
+
+
+def bootstrap():
+    """Fresh checkout: sample training files for BPE; reserve the last EN/ZH files for validation."""
+    import yaml
+
+    from src.tokenizer.train_tokenizer import train
+
+    if not (TOK / "tokenizer.json").exists():
+        spec = yaml.safe_load(Path("configs/tokenizer.yaml").read_text())
+        english = round(spec["sample_bytes"] * spec["en_fraction"])
+        fineweb = round(english * 60 / 65)
+        quotas = {
+            "fineweb": fineweb,
+            "cosmopedia": english - fineweb,
+            "opencsg": spec["sample_bytes"] - english,
+        }
+        sample_path = RAW / "tokenizer_sample.jsonl"
+        temp = sample_path.with_suffix(".tmp")
+        RAW.mkdir(parents=True, exist_ok=True)
+        stats = {}
+        with temp.open("w", encoding="utf-8") as handle:
+            for source, quota in quotas.items():
+                count = size = 0
+                for text in training_texts(source):
+                    handle.write(json.dumps(text, ensure_ascii=False) + "\n")
+                    count += 1
+                    size += len(text.encode())
+                    if size >= quota:
+                        break
+                if size < quota:
+                    raise ValueError(f"Insufficient training text for {source}")
+                stats[source] = {"documents": count, "bytes": size}
+        temp.replace(sample_path)
+        with sample_path.open(encoding="utf-8") as handle:
+            train((json.loads(line) for line in handle), TOK, spec["vocab_size"])
+        write_json(TOK / "sample.json", {"sources": stats, "quotas": quotas})
+    encoder = Tokenizer.from_file(str(TOK / "tokenizer.json"))
+    signature = hashlib.sha256((TOK / "tokenizer.json").read_bytes()).hexdigest()
+    sampled = None
+    for split, source in [("val_en", "fineweb"), ("val_zh", "opencsg")]:
+        state_path = OUT / split / "manifest.json"
+        if not state_path.exists():
+            reference = []
+            batches = documents(fetch(source, -1), source, "val", matcher=load_filter())
+            if sampled is None:
+                with (RAW / "tokenizer_sample.jsonl").open(encoding="utf-8") as handle:
+                    sampled = {hash(json.loads(line)) for line in handle}
+            unseen = (
+                [text for text in batch if hash(text) not in sampled]
+                for batch in batches
+            )
+            records = write_file(
+                unseen, encoder, OUT / split, split, 10_000_000, validation=reference
+            )
+            total = sum(record["tokens"] for record in records)
+            if total < 10_000_000:
+                raise ValueError(
+                    f"Reserved validation file for {source} has too few tokens"
+                )
+            write_json(OUT / split / "reference.json", reference)
+            write_json(
+                state_path,
+                {"tokenizer": signature, "shards": records, "counts": {source: total}},
+            )
+        record = state(split, signature)["shards"][0]
+        path = OUT / split / record["file"]
         target = OUT / (split + ".bin")
         if not target.exists():
-            if len(state["shards"]) != 1:
-                raise ValueError("Expected one validation file")
-            target.hardlink_to(directory / state["shards"][0]["file"])
+            target.hardlink_to(path)
+        if (
+            path.stat().st_size != 2 * record["tokens"]
+            or target.stat().st_size != path.stat().st_size
+        ):
+            raise ValueError(f"Invalid validation length for {split}")
+    return encoder, signature
+
+
+def validation_texts(encoder):
+    texts = set()
+    for split in ("val_en", "val_zh"):
+        folder = OUT / split
+        record = json.loads((folder / "manifest.json").read_text())["shards"][0]
+        tokens = np.memmap(folder / record["file"], dtype="<u2", mode="r")
+        start = 0
+        for end in np.flatnonzero(tokens == 0):
+            texts.add(encoder.decode(tokens[start:end].tolist()))
+            start = end + 1
+    return texts
 
 
 def main():
@@ -265,43 +273,21 @@ def main():
     parser.add_argument("--b-tokens", type=int, default=0)
     parser.add_argument("--workers", type=int, default=32)
     args = parser.parse_args()
-    RAW.mkdir(parents=True, exist_ok=True)
-    lock = (RAW / "pipeline.lock").open("a")
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    timing = RAW / "pipeline_start.json"
-    if not timing.exists():
-        write_json(timing, {"timestamp": time.time()})
-    matcher = load_filter()
-    con = database()
-    fs = HfFileSystem()
-    for name in CONFIG["sources"]:
-        info = catalog(name)
-        # Validate actual data and scoring columns for every route before sampling.
-        path = f"datasets/{info['repo']}@{info['revision']}/{info['files'][0]['path']}"
-        with fs.open(path, "rb", block_size=2**20) as handle:
-            pf = pq.ParquetFile(handle)
-            assert (
-                next(pf.iter_batches(batch_size=1, columns=["text"]))
-                .column(0)[0]
-                .as_py()
-            )
-    if not (TOK / "sample.json").exists():
-        sample(con, matcher)
-    with ProcessPoolExecutor(
-        args.workers,
-        mp_context=multiprocessing.get_context("spawn"),
-        initializer=init_worker,
-        initargs=(str(TOK / "tokenizer.json"),),
-    ) as pool:
-        for split, goal in [
-            ("val_en", 10_000_000),
-            ("val_zh", 10_000_000),
-            ("A", args.a_tokens),
-            ("B", args.b_tokens),
-        ]:
-            if goal:
-                pack(con, matcher, split, goal, pool)
+    os.environ["RAYON_NUM_THREADS"] = str(args.workers)
+    if not (RAW / "pipeline_start.json").exists():
+        write_json(RAW / "pipeline_start.json", {"timestamp": time.time()})
+    encoder, signature = bootstrap()
+    heldout = validation_texts(encoder)
+    for phase, goal in [("A", args.a_tokens), ("B", args.b_tokens)]:
+        if goal:
+            append(phase, goal, encoder, signature, heldout)
 
 
 if __name__ == "__main__":
-    main()
+    OUT.mkdir(parents=True, exist_ok=True)
+    directory = os.open(OUT, os.O_RDONLY)
+    try:
+        fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        main()
+    finally:
+        os.close(directory)

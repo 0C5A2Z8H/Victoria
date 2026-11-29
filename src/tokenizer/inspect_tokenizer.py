@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-import sqlite3
 from pathlib import Path
 
 from transformers import AutoTokenizer, PreTrainedTokenizerFast
@@ -21,15 +20,12 @@ def gpt2_reference():
 def main():
     local = PreTrainedTokenizerFast.from_pretrained("checkpoints/tokenizer")
     baseline = gpt2_reference()
-    con = sqlite3.connect(RAW / "documents.sqlite")
     report = {}
-    for language, source in [("en", "fineweb"), ("zh", "opencsg")]:
+    for language in ("en", "zh"):
         counts = [0, 0]
         chars = byte_count = 0
-        for (text,) in con.execute(
-            "SELECT text FROM docs WHERE source=? AND split='val' ORDER BY id LIMIT 1024",
-            (source,),
-        ):
+        reference = Path("data/processed") / f"val_{language}" / "reference.json"
+        for text in json.loads(reference.read_text()):
             chars += len(text)
             byte_count += len(text.encode())
             for index, tokenizer in enumerate([local, baseline]):
