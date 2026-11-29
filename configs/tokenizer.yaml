@@ -1,0 +1,4 @@
+vocab_size: 49152
+sample_bytes: 2000000000
+en_fraction: 0.55
+zh_fraction: 0.45
