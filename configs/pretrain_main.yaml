@@ -1,0 +1,12 @@
+model: configs/model_main_600m.yaml
+precision: bf16
+target_tokens: 5546158077
+global_tokens: 524288
+micro_batch_size: 18
+peak_lr: 0.00045
+seed: 601
+wall_hours: 105
+net_hours: 94.5
+prepare_tokens:
+  A: 4658901812
+  B: 1164564170

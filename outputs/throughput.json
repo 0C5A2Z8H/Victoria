@@ -1,0 +1,68 @@
+{
+  "device": "NVIDIA RTX 6000D",
+  "total_GB": 89.171099648,
+  "torch": "2.10.0+cu130",
+  "peak_reference_tflops": 148,
+  "sample_seconds_per_candidate": 150,
+  "global_tokens": 524288,
+  "candidates": {
+    "600m": {
+      "precision": "bf16",
+      "micro_batch_size": 18,
+      "peak_GB": 68.833789952,
+      "peak_reserved_GB": 70.520930304,
+      "seconds": 160.7984979149769,
+      "steps": 5,
+      "tokens": 2621440,
+      "tokens_s": 16302.639850442514,
+      "projected_tokens": 5546158077,
+      "mfu": 0.44442610634263374,
+      "data_seconds": 48.86739129782654,
+      "last_loss": 8.334418296813965,
+      "last_grad_norm": 0.9545724987983704,
+      "probes": [
+        {
+          "micro_batch_size": 4,
+          "peak_GB": 23.850027008
+        },
+        {
+          "micro_batch_size": 15,
+          "peak_GB": 59.35227904
+        },
+        {
+          "micro_batch_size": 18,
+          "peak_GB": 68.82284544
+        }
+      ]
+    },
+    "760m": {
+      "precision": "bf16",
+      "micro_batch_size": 16,
+      "peak_GB": 69.643273216,
+      "peak_reserved_GB": 70.89422336,
+      "seconds": 155.26998411800014,
+      "steps": 4,
+      "tokens": 2097152,
+      "tokens_s": 13506.486858440281,
+      "projected_tokens": 4594906829,
+      "mfu": 0.4633695123241638,
+      "data_seconds": 48.65653764898889,
+      "last_loss": 8.43278980255127,
+      "last_grad_norm": 1.0686112642288208,
+      "probes": [
+        {
+          "micro_batch_size": 4,
+          "peak_GB": 27.81010432
+        },
+        {
+          "micro_batch_size": 13,
+          "peak_GB": 59.243439104
+        },
+        {
+          "micro_batch_size": 16,
+          "peak_GB": 69.638030336
+        }
+      ]
+    }
+  }
+}
