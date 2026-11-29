@@ -104,6 +104,7 @@ def measure(size, peak_tflops, *, precision="bf16", initial_micro=4):
     step(GLOBAL_TOKENS, micro)
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
+    print(f"{size} {precision} warmup complete; timing full steps", flush=True)
     started = time.perf_counter()
     elapsed = data_seconds = 0.0
     steps = 0
@@ -113,6 +114,10 @@ def measure(size, peak_tflops, *, precision="bf16", initial_micro=4):
         elapsed = time.perf_counter() - started
         steps += 1
         data_seconds += metrics["data_seconds"]
+        print(
+            f"{size} {precision} step={steps} seconds={elapsed:.3f} tokens={steps * GLOBAL_TOKENS}",
+            flush=True,
+        )
     rate = steps * GLOBAL_TOKENS / elapsed
     peak = torch.cuda.max_memory_allocated() / 1e9
     if not 65 <= peak <= 75:

@@ -1,0 +1,28 @@
+{
+  "model": "411m",
+  "precision": "bf16",
+  "global_tokens": 524288,
+  "run": {
+    "precision": "bf16",
+    "micro_batch_size": 22,
+    "peak_GB": 68.694920192,
+    "peak_reserved_GB": 72.083308544,
+    "seconds": 170.31740521400934,
+    "steps": 7,
+    "tokens": 3670016,
+    "tokens_s": 21548.09718588952,
+    "projected_tokens": 7330662662,
+    "mfu": 0.4177274145824358,
+    "data_seconds": 43.839450735162245,
+    "last_loss": 8.392579078674316,
+    "last_grad_norm": 1.0543774366378784,
+    "probes": [
+      {
+        "micro_batch_size": 22,
+        "peak_GB": 68.696493056
+      }
+    ]
+  },
+  "594m_bf16_tokens_s": 16302.639850442514,
+  "speedup": 1.321755088965216
+}

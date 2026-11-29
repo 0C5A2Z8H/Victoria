@@ -1,0 +1,24 @@
+{
+  "model": "600m",
+  "precision": "fp8",
+  "torchao": "0.16.0+cu130",
+  "recipe": "tensorwise",
+  "time_limit_seconds": 600,
+  "status": "timed_out_after_warmup",
+  "global_tokens": 524288,
+  "probes": [
+    {
+      "micro_batch_size": 18,
+      "peak_GB": 51.292442624
+    },
+    {
+      "micro_batch_size": 26,
+      "peak_GB": 69.69239552
+    }
+  ],
+  "timed_steps_completed": 0,
+  "tokens_s": null,
+  "speedup": null,
+  "stability_steps_completed": 0,
+  "fp8_accepted": false
+}

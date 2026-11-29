@@ -28,7 +28,7 @@ python -m src.tokenizer.inspect_tokenizer
 
 ## 模型与评测
 
-`configs/model_*.yaml` 定义两档主模型和两种约 123M 参数的对照架构。可在 CPU 上统计参数并复现随机小模型的 ARC-Easy 集成测试。
+`configs/model_*.yaml` 定义 411M、594M、758M 三档主模型和两种约 123M 参数的对照架构。可在 CPU 上统计参数并复现随机小模型的 ARC-Easy 集成测试。
 
 ```bash
 python -m scripts.count_params --output outputs/model_parameters.json
@@ -40,4 +40,4 @@ python -m src.eval.run_benchmarks checkpoints/phase2-smoke --device cpu --tasks 
 
 获得独占窗口后，运行 `python -m scripts.benchmark_throughput`。两档模型均用 BF16、编译后的前反向、实际 A 分片与每步 524,288 tokens。显存调优和预热完成后各测 150 秒，采样在完整优化步边界结束，报告实际经过的秒数。MFU 使用 RTX PRO 6000D 84 GB 的 148 TFLOPS BF16 参考峰值。[HPE QuickSpecs](https://www.hpe.com/psnow/doc/c04123180)
 
-校准程序将实测数据写入 `outputs/throughput.json`，按 94.5 小时净预算生成 `configs/pretrain_main.yaml`。其中 `prepare_tokens.A` 和 `prepare_tokens.B` 是传给分片程序的累计目标，已为各自阶段预留 5%。训练器从打乱的 A/B 独立序列读取数据，在总步数的 80% 边界切换，并在最后一步只计入剩余目标 tokens。
+上述命令复现第一轮 594M / 758M BF16 对比，将统计写入 `outputs/throughput.json`，并生成该轮的候选配置。第二轮已将 [主训练配置](configs/pretrain_main.yaml) 锁定为 411M BF16，实测 21,548 tokens/s，94.5 小时净预算对应 7,330,662,662 tokens。594M FP8 在十分钟限时内完成预热，未取得完整稳态步。两轮实测分别见 [第一轮 BF16 基线](outputs/throughput.json)、[FP8 限时记录](outputs/compare_fp8.json) 和 [411M BF16 报告](outputs/compare_411m.json)。其中 `prepare_tokens.A` 和 `prepare_tokens.B` 是传给分片程序的累计目标，已为各自阶段预留 5%。训练器从打乱的 A/B 独立序列读取数据，在总步数的 80% 边界切换，并在最后一步只计入剩余目标 tokens。
