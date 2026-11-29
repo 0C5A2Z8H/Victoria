@@ -11,7 +11,7 @@ import yaml
 
 from scripts.count_params import count
 from src.data.download_pretrain import write_json
-from src.model.gpt import GPTConfig, GPTForCausalLM
+from src.model.gpt import GPTConfig
 from src.training.trainer_pretrain import (
     TrainingData,
     loss_sum,
@@ -19,11 +19,12 @@ from src.training.trainer_pretrain import (
     phase_budget,
     tokenizer_signature,
     train_step,
+    training_model,
 )
 
 GLOBAL_TOKENS = 524288
 NET_SECONDS = 94.5 * 3600
-LEARNING_RATE = {"600m": 4.5e-4, "760m": 4e-4}
+LEARNING_RATE = {"411m": 4.5e-4, "600m": 4.5e-4, "760m": 4e-4}
 
 
 def select_model(runs):
@@ -51,13 +52,13 @@ def select_model(runs):
     }
 
 
-def measure(size, peak_tflops):
+def measure(size, peak_tflops, *, precision="bf16", initial_micro=4):
     arch = GPTConfig(
         **yaml.safe_load(Path(f"configs/model_main_{size}.yaml").read_text())
     )
     data = TrainingData("data/processed", arch.max_seq_len, 601, tokenizer_signature())
     torch.manual_seed(601)
-    model = GPTForCausalLM(arch).cuda()
+    model = training_model(arch, precision)
     opt = make_optimizer(model, LEARNING_RATE[size])
     forward = torch.compile(loss_sum)
 
@@ -67,8 +68,8 @@ def measure(size, peak_tflops):
         )
 
     # Materialize Adam state first. Two microbatches include gradients during accumulation.
-    micro = 4
-    step(arch.max_seq_len, 1)
+    micro = initial_micro
+    train_step(model, opt, data, "A", arch.max_seq_len, 1, LEARNING_RATE[size], "cuda")
     lower, upper = 1, GLOBAL_TOKENS // arch.max_seq_len
     probes = []
     while lower <= upper:
@@ -119,7 +120,7 @@ def measure(size, peak_tflops):
             f"{size} measured peak {peak:.2f} GB outside the tuning range"
         )
     return {
-        "precision": "bf16",
+        "precision": precision,
         "micro_batch_size": micro,
         "peak_GB": peak,
         "peak_reserved_GB": torch.cuda.max_memory_reserved() / 1e9,
@@ -159,7 +160,7 @@ def main():
         "global_tokens": GLOBAL_TOKENS,
         "candidates": {},
     }
-    for size in LEARNING_RATE:
+    for size in ("600m", "760m"):
         report["candidates"][size] = measure(size, args.peak_tflops)
         write_json(Path("outputs/throughput.json"), report)
         torch.compiler.reset()

@@ -39,6 +39,26 @@
     "forward_flops_per_token": 266618880,
     "training_flops_per_token": 799856640
   },
+  "model_main_411m": {
+    "total": 411112448,
+    "non_embedding": 360780800,
+    "components": {
+      "embedding": 50331648,
+      "attention": 83886080,
+      "mlp": 276824064,
+      "norm": 70656,
+      "untied_head": 0
+    },
+    "percent": {
+      "embedding": 12.243,
+      "attention": 20.405,
+      "mlp": 67.335,
+      "norm": 0.017,
+      "untied_head": 0.0
+    },
+    "forward_flops_per_token": 956366848,
+    "training_flops_per_token": 2869100544
+  },
   "model_main_600m": {
     "total": 593838080,
     "non_embedding": 530923520,

@@ -85,6 +85,22 @@ def wsd_lr(step, steps, peak):
     return 1e-5 + (peak - 1e-5) * (1 + math.cos(math.pi * progress)) / 2
 
 
+def training_model(arch, precision):
+    model = GPTForCausalLM(arch).cuda()
+    if precision == "fp8":
+        from torchao.float8 import Float8LinearConfig, convert_to_float8_training
+
+        # Keep the tied vocabulary projection in BF16 for both training and export.
+        convert_to_float8_training(
+            model,
+            config=Float8LinearConfig.from_recipe_name("tensorwise"),
+            module_filter_fn=lambda layer, name: name != "head",
+        )
+    elif precision != "bf16":
+        raise ValueError(f"Unsupported training precision: {precision}")
+    return model
+
+
 def make_optimizer(model, lr):
     decay, no_decay = [], []
     for name, p in model.named_parameters():
@@ -228,7 +244,7 @@ def main():
         cfg["peak_lr"],
     )
     data.check_budget(target, global_tokens)
-    model = GPTForCausalLM(arch).cuda()
+    model = training_model(arch, cfg["precision"])
     optimizer = make_optimizer(model, peak)
     steps = math.ceil(target / global_tokens)
     start = load_latest(args.latest, model, optimizer, data, cfg) if args.resume else 0
