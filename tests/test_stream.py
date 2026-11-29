@@ -10,7 +10,8 @@ from src.tokenizer.train_tokenizer import train
 
 
 def test_resume_at_source_file_boundary(tmp_path, monkeypatch):
-    monkeypatch.setattr(stream, "load_filter", lambda: None)
+    filter_loads = []
+    monkeypatch.setattr(stream, "load_filter", lambda: filter_loads.append("B"))
     monkeypatch.setattr(stream, "OUT", tmp_path / "processed")
     monkeypatch.setitem(stream.CONFIG["mix"], "A", {"fineweb": 1})
     monkeypatch.setitem(stream.CONFIG["mix"], "B", {"fineweb": 1})
@@ -28,8 +29,9 @@ def test_resume_at_source_file_boundary(tmp_path, monkeypatch):
     stream.append("A", 10, encoder, "tokenizer")
     original = stream.state("A", "tokenizer")
     stream.append("A", 10, encoder, "tokenizer")
-    assert original == stream.state("A", "tokenizer")
+    assert original == stream.state("A", "tokenizer") and not filter_loads
     stream.append("B", 10, encoder, "tokenizer")
+    assert filter_loads == ["B"]
     b = stream.state("B", "tokenizer")
     data = np.fromfile(stream.OUT / "B" / b["shards"][0]["file"], dtype="<u2")
     assert "doc 1 content" in encoder.decode(data.tolist())

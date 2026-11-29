@@ -1,12 +1,11 @@
-model: configs/model_main_411m.yaml
-precision: bf16
-target_tokens: 7330662662
+# Pending the optimized throughput probe and the user's final model selection.
+model: null
+precision: null
+target_tokens: null
 global_tokens: 524288
-micro_batch_size: 22
-peak_lr: 0.00045
+micro_batch_size: null
+peak_lr: null
 seed: 601
-wall_hours: 105
-net_hours: 94.5
-prepare_tokens:
-  A: 6157919847
-  B: 1539275949
+wall_hours: 155
+net_hours: 139.5
+prepare_tokens: null

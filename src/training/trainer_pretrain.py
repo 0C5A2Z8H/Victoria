@@ -14,7 +14,7 @@ import yaml
 from torch.nn import functional as F
 
 from src.data.pretrain_dataset import Shards
-from src.model.gpt import GPTConfig, GPTForCausalLM
+from src.model.gpt import GPTConfig, GPTForCausalLM, split_projection_names
 
 
 class TrainingData:
@@ -56,11 +56,12 @@ class TrainingData:
             self.shards[phase].window(int(block) * self.seq, self.seq)
             for block in blocks
         ]
-        x, y = (
-            torch.from_numpy(np.stack(part).astype(np.int64)).to(device)
-            for part in zip(*windows, strict=True)
-        )
+        cuda = torch.device(device).type == "cuda"
+        host = torch.empty((2, rows, self.seq), dtype=torch.long, pin_memory=cuda)
+        for dest, part in zip(host, zip(*windows, strict=True), strict=True):
+            np.stack(part, out=dest.numpy(), casting="safe")
         self.cursors[phase] += rows
+        x, y = host.to(device, non_blocking=cuda).unbind()
         return x, y
 
 
@@ -101,15 +102,15 @@ def training_model(arch, precision):
     return model
 
 
+def decays(name, p):
+    return p.ndim >= 2 and name not in ("embed.weight", "position.weight")
+
+
 def make_optimizer(model, lr):
     decay, no_decay = [], []
     for name, p in model.named_parameters():
         if p.requires_grad:
-            group = (
-                no_decay
-                if p.ndim < 2 or name in ("embed.weight", "position.weight")
-                else decay
-            )
+            group = decay if decays(name, p) else no_decay
             group.append(p)
     return torch.optim.AdamW(
         [
@@ -123,9 +124,49 @@ def make_optimizer(model, lr):
     )
 
 
+def head_loss(weight, hidden, targets):
+    hidden, targets = hidden.flatten(0, 1), targets.flatten()
+    if hidden.is_cuda:
+        from liger_kernel.transformers.functional import (
+            liger_fused_linear_cross_entropy,
+        )
+
+        return liger_fused_linear_cross_entropy(
+            hidden, weight, targets, reduction="sum", accum_dtype=torch.float32
+        )
+
+    # Native reference for CPU training. Recompute each small head in backward.
+    from torch.utils.checkpoint import checkpoint
+
+    def chunk(h, y):
+        return F.cross_entropy(F.linear(h, weight).float(), y, reduction="sum")
+
+    rows = max(1, min(1024, hidden.numel() // weight.size(0)))
+    return sum(
+        checkpoint(chunk, h, y, use_reentrant=False)
+        for h, y in zip(hidden.split(rows), targets.split(rows), strict=True)
+    )
+
+
 def loss_sum(model, x, y):
-    logits = model(x).logits
-    return F.cross_entropy(logits.flatten(0, 1).float(), y.flatten(), reduction="sum")
+    hidden, _ = model.hidden_states(x)
+    return head_loss(model.head.weight, hidden, y)
+
+
+def compiled_loss(model):
+    # Liger already fuses the head and CE. Compile only the fixed-shape backbone.
+    encode = torch.compile(model.hidden_states, dynamic=False, fullgraph=True)
+
+    def forward(model, x, y):
+        hidden, _ = encode(x)
+        return head_loss(model.head.weight, hidden, y)
+
+    return forward
+
+
+def validate_micro_batch(global_tokens, seq, micro):
+    if micro < 1 or global_tokens % (seq * micro):
+        raise ValueError("micro_batch_size must divide the global number of sequences")
 
 
 def train_step(
@@ -152,6 +193,11 @@ def train_step(
         data_seconds += time.perf_counter() - start
         if n % data.seq:
             y[-1, n % data.seq :] = -100
+        # Preserve the compiled shape on the final partial optimizer step.
+        missing = micro_batch - x.size(0)
+        if missing:
+            x = F.pad(x, (0, 0, 0, missing))
+            y = F.pad(y, (0, 0, 0, missing), value=-100)
         with torch.autocast(
             device_type=torch.device(device).type,
             dtype=torch.bfloat16,
@@ -199,6 +245,40 @@ def save_latest(path, model, optimizer, data, done_steps, cfg):
     tmp.replace(path)
 
 
+def pack_legacy_adam(model, optimizer, weights, saved):
+    # Old AdamW IDs followed named_parameters order within each decay group.
+    names = [
+        n for n in weights if n != "head.weight" or not model.config.tie_embeddings
+    ]
+    old = {}
+    result = optimizer.state_dict()
+    for group_index, decay in enumerate((True, False)):
+        group = saved["param_groups"][group_index]
+        old_names = [n for n in names if decays(n, weights[n]) == decay]
+        old.update(
+            (n, saved["state"].get(i))
+            for n, i in zip(old_names, group["params"], strict=True)
+        )
+        ids = result["param_groups"][group_index]["params"]
+        result["param_groups"][group_index] = {**group, "params": ids}
+        new_names = [n for n, p in model.named_parameters() if decays(n, p) == decay]
+        for name, index in zip(new_names, ids, strict=True):
+            parts = [old[n] for n in split_projection_names(name)]
+            if all(part is None for part in parts):
+                continue
+            if any(part is None for part in parts) or any(
+                part["step"] != parts[0]["step"] for part in parts
+            ):
+                raise ValueError(f"Inconsistent legacy AdamW steps for {name}")
+            result["state"][index] = {
+                k: v
+                if k == "step" or len(parts) == 1
+                else torch.cat([part[k] for part in parts])
+                for k, v in parts[0].items()
+            }
+    return result
+
+
 def load_latest(path, model, optimizer, data, cfg):
     state = torch.load(path, map_location="cpu", weights_only=True)
     if (
@@ -210,7 +290,10 @@ def load_latest(path, model, optimizer, data, cfg):
             "Training configuration or shard inventory differs from checkpoint"
         )
     model.load_state_dict(state["model"])
-    optimizer.load_state_dict(state["optimizer"])
+    saved = state["optimizer"]
+    if "blocks.0.attn.q.weight" in state["model"]:
+        saved = pack_legacy_adam(model, optimizer, state["model"], saved)
+    optimizer.load_state_dict(saved)
     data.cursors.update(state["cursors"])
     torch.set_rng_state(state["rng"])
     if state["cuda_rng"] is not None:
@@ -233,8 +316,15 @@ def main():
     cli.add_argument("--resume", action="store_true")
     args = cli.parse_args()
     cfg = yaml.safe_load(args.config.read_text())
+    if not cfg.get("model") or not cfg.get("target_tokens"):
+        cli.error(
+            "Choose a model and token budget after reviewing the throughput probe"
+        )
     torch.manual_seed(cfg["seed"])
     arch = GPTConfig(**yaml.safe_load(Path(cfg["model"]).read_text()))
+    validate_micro_batch(
+        cfg["global_tokens"], arch.max_seq_len, cfg["micro_batch_size"]
+    )
     data = TrainingData(
         "data/processed", arch.max_seq_len, cfg["seed"], tokenizer_signature()
     )
@@ -248,7 +338,7 @@ def main():
     optimizer = make_optimizer(model, peak)
     steps = math.ceil(target / global_tokens)
     start = load_latest(args.latest, model, optimizer, data, cfg) if args.resume else 0
-    forward = torch.compile(loss_sum)
+    forward = compiled_loss(model)
     for step in range(start, steps):
         phase = step_phase(step, steps)
         lr = wsd_lr(step, steps, peak)

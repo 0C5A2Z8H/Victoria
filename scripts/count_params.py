@@ -52,6 +52,6 @@ if __name__ == "__main__":
         for p in sorted(Path("configs").glob("model_*.yaml"))
     }
     output = json.dumps(result, indent=2) + "\n"
-    print(output)
+    print(output, end="")
     if args.output:
         args.output.write_text(output)

@@ -1,6 +1,5 @@
-"""Measure complete BF16 training steps after warmup on an exclusive RTX 6000D."""
+"""Eager memory search, then one compiled backbone and a 150-second timed run."""
 
-import argparse
 import gc
 import json
 import time
@@ -10,174 +9,180 @@ import torch
 import yaml
 
 from scripts.count_params import count
-from src.data.download_pretrain import write_json
 from src.model.gpt import GPTConfig
 from src.training.trainer_pretrain import (
     TrainingData,
-    loss_sum,
+    compiled_loss,
     make_optimizer,
-    phase_budget,
     tokenizer_signature,
     train_step,
     training_model,
+    validate_micro_batch,
 )
 
-GLOBAL_TOKENS = 524288
-NET_SECONDS = 94.5 * 3600
-LEARNING_RATE = {"411m": 4.5e-4, "600m": 4.5e-4, "760m": 4e-4}
+GLOBAL_TOKENS = 524_288
+NET_HOURS = 139.5
+PEAK_LR = 4.5e-4
+MAX_GB = 75.0
 
 
-def select_model(runs):
-    projections = {
-        size: int(row["tokens_s"] * NET_SECONDS) for size, row in runs.items()
-    }
-    size = "760m" if projections["760m"] >= 15_000_000_000 else "600m"
-    target = projections[size]
-    if size == "760m":
-        target = min(target, 18_000_000_000)
-    budgets = phase_budget(target, GLOBAL_TOKENS)
+def choose_micro_batch(probe, global_rows):
+    # 256 rows permit power-of-two divisors. Keep the largest safe divisor,
+    # even when no divisor hits the preferred 65–75 GB interval.
+    trials = []
+    divisors = [n for n in range(1, global_rows + 1) if global_rows % n == 0]
+    lo, hi = 0, len(divisors) - 1
+    best = None
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        micro = divisors[mid]
+        gb = probe(micro)
+        trials.append({"micro_batch": micro, "eager_peak_GB": gb})
+        if gb is not None and gb <= MAX_GB:
+            best = micro
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    if best is None:
+        raise RuntimeError("No eager microbatch fits the memory budget")
+    return best, trials
+
+
+def eager_search(arch, precision, data):
+    model = training_model(arch, precision)
+    opt = make_optimizer(model, PEAK_LR)
+    # Materialize Adam state before measuring accumulated forward/backward peaks.
+    train_step(model, opt, data, "A", arch.max_seq_len, 1, PEAK_LR, "cuda")
+
+    def probe(micro):
+        opt.zero_grad(set_to_none=True)
+        gc.collect()
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats()
+        try:
+            train_step(
+                model,
+                opt,
+                data,
+                "A",
+                2 * arch.max_seq_len * micro,
+                micro,
+                PEAK_LR,
+                "cuda",
+            )
+            torch.cuda.synchronize()
+            gb = torch.cuda.max_memory_allocated() / 1e9
+        except torch.OutOfMemoryError:
+            gb = None
+        print(f"eager micro={micro} peak_GB={gb}", flush=True)
+        return gb
+
+    return choose_micro_batch(probe, GLOBAL_TOKENS // arch.max_seq_len)
+
+
+def projection(rate, stats, peak_tflops):
+    target = int(rate * NET_HOURS * 3600)
     return {
-        "model": f"configs/model_main_{size}.yaml",
-        "precision": "bf16",
-        "target_tokens": target,
-        "global_tokens": GLOBAL_TOKENS,
-        "micro_batch_size": runs[size]["micro_batch_size"],
-        "peak_lr": LEARNING_RATE[size],
-        "seed": 601,
-        "wall_hours": 105,
-        "net_hours": 94.5,
-        "prepare_tokens": {
-            phase: (n * 105 + 99) // 100 for phase, n in budgets.items()
-        },
+        "projected_tokens": target,
+        "non_embedding": stats["non_embedding"],
+        "tokens_per_non_embedding_parameter": target / stats["non_embedding"],
+        "mfu": rate * stats["training_flops_per_token"] / (peak_tflops * 1e12),
     }
 
 
-def measure(size, peak_tflops, *, precision="bf16", initial_micro=4):
+def measure(size, precision):
     arch = GPTConfig(
         **yaml.safe_load(Path(f"configs/model_main_{size}.yaml").read_text())
     )
     data = TrainingData("data/processed", arch.max_seq_len, 601, tokenizer_signature())
+    micro, trials = eager_search(arch, precision, data)
+    validate_micro_batch(GLOBAL_TOKENS, arch.max_seq_len, micro)
+    gc.collect()
+    torch.cuda.empty_cache()
+
+    # Each run starts with the same seed and the same shuffled documents,
+    # independent of how many eager memory probes fit this candidate.
     torch.manual_seed(601)
     model = training_model(arch, precision)
-    opt = make_optimizer(model, LEARNING_RATE[size])
-    forward = torch.compile(loss_sum)
+    opt = make_optimizer(model, PEAK_LR)
+    data.cursors["A"] = 0
+    forward = compiled_loss(model)
 
-    def step(tokens, micro):
+    def step():
         return train_step(
-            model, opt, data, "A", tokens, micro, LEARNING_RATE[size], "cuda", forward
+            model, opt, data, "A", GLOBAL_TOKENS, micro, PEAK_LR, "cuda", forward
         )
 
-    # Materialize Adam state first. Two microbatches include gradients during accumulation.
-    micro = initial_micro
-    train_step(model, opt, data, "A", arch.max_seq_len, 1, LEARNING_RATE[size], "cuda")
-    lower, upper = 1, GLOBAL_TOKENS // arch.max_seq_len
-    probes = []
-    while lower <= upper:
-        opt.zero_grad(set_to_none=True)
-        torch.cuda.empty_cache()
-        fixed = torch.cuda.memory_allocated() / 1e9
-        torch.cuda.reset_peak_memory_stats()
-        try:
-            step(2 * micro * arch.max_seq_len, micro)
-            torch.cuda.synchronize()
-            peak = torch.cuda.max_memory_allocated() / 1e9
-        except torch.OutOfMemoryError:
-            peak = None
-        probes.append({"micro_batch_size": micro, "peak_GB": peak})
-        print(json.dumps({"candidate": size, "probe": probes[-1]}), flush=True)
-        if peak is not None and 65 <= peak <= 75:
-            break
-        if peak is None or peak > 75:
-            upper = micro - 1
-        else:
-            lower = micro + 1
-        estimate = (
-            round(micro * (70 - fixed) / max(1, peak - fixed))
-            if peak is not None
-            else (lower + upper) // 2
-        )
-        micro = min(upper, max(lower, estimate))
-    else:
-        raise RuntimeError(f"{size}: no microbatch in the 65–75 GB range: {probes}")
+    # One static training graph (its backward is generated by AOTAutograd).
+    # A guard failure aborts the trial rather than contaminating its timing.
+    from torch._dynamo.utils import counters
 
-    # Compile the final partial microbatch, if needed, before starting the clock.
-    step(GLOBAL_TOKENS, micro)
-    torch.cuda.synchronize()
+    graphs = counters["stats"]["unique_graphs"]
     torch.cuda.reset_peak_memory_stats()
-    print(f"{size} {precision} warmup complete; timing full steps", flush=True)
-    started = time.perf_counter()
+    warm = time.perf_counter()
+    step()
+    torch.cuda.synchronize()
+    compiled_graphs = counters["stats"]["unique_graphs"] - graphs
+    if compiled_graphs != 1:
+        raise RuntimeError(f"Expected one captured graph, saw {compiled_graphs}")
+    warm_seconds = time.perf_counter() - warm
+    warm_peak = torch.cuda.max_memory_allocated() / 1e9
+    if warm_peak > MAX_GB:
+        raise RuntimeError(f"Compiled warmup exceeds {MAX_GB} GB: {warm_peak:.2f}")
+    torch.cuda.reset_peak_memory_stats()
+    print(
+        f"warmup complete micro={micro} seconds={warm_seconds:.1f}; timing",
+        flush=True,
+    )
+    start = time.perf_counter()
     elapsed = data_seconds = 0.0
     steps = 0
-    while elapsed < 150:
-        metrics = step(GLOBAL_TOKENS, micro)
-        torch.cuda.synchronize()
-        elapsed = time.perf_counter() - started
-        steps += 1
-        data_seconds += metrics["data_seconds"]
-        print(
-            f"{size} {precision} step={steps} seconds={elapsed:.3f} tokens={steps * GLOBAL_TOKENS}",
-            flush=True,
+    with torch.compiler.set_stance("fail_on_recompile"):
+        while elapsed < 150:
+            metrics = step()
+            torch.cuda.synchronize()
+            elapsed = time.perf_counter() - start
+            steps += 1
+            data_seconds += metrics["data_seconds"]
+            print(
+                f"step={steps} seconds={elapsed:.3f} tokens={steps * GLOBAL_TOKENS}",
+                flush=True,
+            )
+    peak = torch.cuda.max_memory_allocated() / 1e9
+    if max(warm_peak, peak) > MAX_GB:
+        raise RuntimeError(
+            f"Compiled run exceeds {MAX_GB} GB: warm={warm_peak:.2f}, timed={peak:.2f}"
         )
     rate = steps * GLOBAL_TOKENS / elapsed
-    peak = torch.cuda.max_memory_allocated() / 1e9
-    if not 65 <= peak <= 75:
-        raise RuntimeError(
-            f"{size} measured peak {peak:.2f} GB outside the tuning range"
-        )
+    reference = 296 if precision == "fp8" else 148
     return {
+        "model": size,
         "precision": precision,
-        "micro_batch_size": micro,
+        "micro_batch": micro,
         "peak_GB": peak,
         "peak_reserved_GB": torch.cuda.max_memory_reserved() / 1e9,
-        "seconds": elapsed,
-        "steps": steps,
+        "peak_reference_tflops": reference,
+        "timed_seconds": elapsed,
+        "timed_steps": steps,
         "tokens": steps * GLOBAL_TOKENS,
         "tokens_s": rate,
-        "projected_tokens": int(rate * NET_SECONDS),
-        "mfu": rate * count(arch)["training_flops_per_token"] / (peak_tflops * 1e12),
+        **projection(rate, count(arch), reference),
+        "graphs": compiled_graphs,
+        "warmup_seconds": warm_seconds,
         "data_seconds": data_seconds,
         "last_loss": metrics["loss"],
         "last_grad_norm": metrics["grad_norm"],
-        "probes": probes,
+        "probes": trials,
     }
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--peak-tflops",
-        type=float,
-        default=148,
-        help="BF16 reference peak, HPE S6W21C QuickSpecs",
-    )
-    args = parser.parse_args()
-    free, total = torch.cuda.mem_get_info()
-    if free < 80_000_000_000:
-        raise SystemExit(
-            f"Calibration requires an exclusive GPU, {free / 1e9:.1f} GB free"
-        )
-    report = {
-        "device": torch.cuda.get_device_name(),
-        "total_GB": total / 1e9,
-        "torch": str(torch.__version__),
-        "peak_reference_tflops": args.peak_tflops,
-        "sample_seconds_per_candidate": 150,
-        "global_tokens": GLOBAL_TOKENS,
-        "candidates": {},
-    }
-    for size in ("600m", "760m"):
-        report["candidates"][size] = measure(size, args.peak_tflops)
-        write_json(Path("outputs/throughput.json"), report)
-        torch.compiler.reset()
-        gc.collect()
-        torch.cuda.empty_cache()
-    cfg = select_model(report["candidates"])
-    path = Path("configs/pretrain_main.yaml")
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(yaml.safe_dump(cfg, sort_keys=False))
-    tmp.replace(path)
-    print(yaml.safe_dump(cfg, sort_keys=False))
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("size", choices=["600m", "411m"])
+    parser.add_argument("precision", choices=["bf16", "fp8"])
+    args = parser.parse_args()
+    if torch.cuda.mem_get_info()[0] < 80_000_000_000:
+        raise SystemExit("Exclusive GPU required")
+    print(json.dumps(measure(args.size, args.precision), indent=2))

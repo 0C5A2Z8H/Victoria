@@ -11,6 +11,8 @@ from transformers import (
     PreTrainedConfig,
     PreTrainedModel,
 )
+from transformers.conversion_mapping import register_checkpoint_conversion_mapping
+from transformers.core_model_loading import Chunk, Concatenate, WeightConverter
 from transformers.modeling_outputs import CausalLMOutputWithPast
 
 from src.model.gpt import GPTConfig, GPTForCausalLM
@@ -47,6 +49,12 @@ class ScratchLM(PreTrainedModel, GenerationMixin):
         self.model = GPTForCausalLM(GPTConfig(**config.gpt))
         self.post_init()
 
+    def _init_weights(self, module):
+        super()._init_weights(module)
+        if isinstance(module, GPTForCausalLM) and module.rope_cos is not None:
+            # HF materializes non-persistent buffers as empty placeholders on load.
+            module.reset_rope(module.rope_cos.device)
+
     def get_input_embeddings(self):
         return self.model.embed
 
@@ -74,6 +82,41 @@ class ScratchLM(PreTrainedModel, GenerationMixin):
 
 AutoConfig.register(ScratchConfig.model_type, ScratchConfig)
 AutoModelForCausalLM.register(ScratchConfig, ScratchLM)
+
+
+class SplitQKV(Chunk):
+    """Restore the original checkpoint layout, including narrower GQA K/V rows."""
+
+    def convert(self, input_dict, source_patterns, target_patterns, config, **kwargs):
+        (tensor,) = input_dict[source_patterns[0]]
+        width = config.hidden_size
+        kv = width // config.num_attention_heads * config.num_key_value_heads
+        return dict(zip(target_patterns, tensor.split((width, kv, kv))))
+
+
+class PackQKV(Concatenate):
+    @property
+    def reverse_op(self):
+        return SplitQKV()
+
+
+# Transformers streams shards directly into parameters, bypassing native load hooks.
+register_checkpoint_conversion_mapping(
+    ScratchConfig.model_type,
+    [
+        *[
+            WeightConverter(
+                [f"attn.{key}.{field}" for key in "qkv"],
+                f"attn.qkv.{field}",
+                [PackQKV()],
+            )
+            for field in ("weight", "bias")
+        ],
+        WeightConverter(
+            [r"\.gate.weight", r"\.up.weight"], ".gate_up.weight", [Concatenate()]
+        ),
+    ],
+)
 
 
 def export_native(checkpoint, directory, tokenizer_dir):

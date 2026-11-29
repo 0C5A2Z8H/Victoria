@@ -38,6 +38,15 @@ python -m src.eval.run_benchmarks checkpoints/phase2-smoke --device cpu --tasks 
 
 实际训练检查点可通过 `python -m src.eval.run_benchmarks checkpoints/base-hf --export-from checkpoints/pretrain/latest.pt` 导出，再交给同一评测入口。参数明细和四题冒烟结果分别见 [参数统计](outputs/model_parameters.json) 和 [lm-eval 结果](outputs/lm_eval_smoke.json)。
 
-获得独占窗口后，运行 `python -m scripts.benchmark_throughput`。两档模型均用 BF16、编译后的前反向、实际 A 分片与每步 524,288 tokens。显存调优和预热完成后各测 150 秒，采样在完整优化步边界结束，报告实际经过的秒数。MFU 使用 RTX PRO 6000D 84 GB 的 148 TFLOPS BF16 参考峰值。[HPE QuickSpecs](https://www.hpe.com/psnow/doc/c04123180)
+本轮探针须先取得停服确认。三组共用 2048 上下文、524,288 tokens/步和同一段 A 数据。eager 按 75 GB 上限筛选整除 256 的最大 micro-batch；离散档位可能低于 65 GB。仅对选中的静态形状编译骨干，词表投影使用 Liger fused linear cross-entropy。每档预热后计时 150 秒，到完整步边界结束。
 
-上述命令复现第一轮 594M / 758M BF16 对比，将统计写入 `outputs/throughput.json`，并生成该轮的候选配置。第二轮已将 [主训练配置](configs/pretrain_main.yaml) 锁定为 411M BF16，实测 21,548 tokens/s，94.5 小时净预算对应 7,330,662,662 tokens。594M FP8 在十分钟限时内完成预热，未取得完整稳态步。两轮实测分别见 [第一轮 BF16 基线](outputs/throughput.json)、[FP8 限时记录](outputs/compare_fp8.json) 和 [411M BF16 报告](outputs/compare_411m.json)。其中 `prepare_tokens.A` 和 `prepare_tokens.B` 是传给分片程序的累计目标，已为各自阶段预留 5%。训练器从打乱的 A/B 独立序列读取数据，在总步数的 80% 边界切换，并在最后一步只计入剩余目标 tokens。
+```bash
+conda activate llm-scratch
+python -m scripts.compare_precision
+```
+
+结果写入 `outputs/optimized_probe.json`。MFU 的参考峰值为 BF16 148 TFLOPS、FP8 296 TFLOPS；FP8 模式只转换 Transformer 块的线性层。FP8 相对本轮 594M BF16 超过 1.3× 后，比较同初始化和同批次的 200 个小步（每步 2048 tokens），报告最大逐步 loss 绝对偏差和峰值梯度比。[HPE QuickSpecs](https://www.hpe.com/psnow/doc/c04123180)
+
+主预训练按 155 小时墙钟、139.5 小时净训练预算计算。报告预计 tokens 及其与非嵌入参数量的比值后，由用户选定主模型，再填写 `configs/pretrain_main.yaml` 并分别为 A/B 多备 5%。两组 123M 消融各用 0.35B tokens，总计 ≤3 小时。消融、主预训练分别确认启动。所有训练于北京时间 2026-12-07 08:00 前结束，vLLM 在收到用户恢复通知后启动。
+
+此前的 [BF16 校准](outputs/throughput.json)、[FP8 限时记录](outputs/compare_fp8.json) 和 [411M 报告](outputs/compare_411m.json) 保存了优化前的测量。

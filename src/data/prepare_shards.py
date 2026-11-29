@@ -110,6 +110,10 @@ def state(split, signature):
     manifest = json.loads(path.read_text())
     if manifest["tokenizer"] != signature:
         raise ValueError(f"{split} tokenizer signature mismatch")
+    for record in manifest["shards"]:
+        shard = path.parent / record["file"]
+        if shard.stat().st_size != 2 * record["tokens"]:
+            raise ValueError(f"Invalid shard length: {shard}")
     return manifest
 
 
@@ -220,7 +224,7 @@ def bootstrap():
         state_path = OUT / split / "manifest.json"
         if not state_path.exists():
             reference = []
-            batches = documents(fetch(source, -1), source, "val", matcher=load_filter())
+            batches = documents(fetch(source, -1), source, "val")
             if sampled is None:
                 with (RAW / "tokenizer_sample.jsonl").open(encoding="utf-8") as handle:
                     sampled = {hash(json.loads(line)) for line in handle}
