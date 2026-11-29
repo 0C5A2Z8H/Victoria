@@ -1,0 +1,119 @@
+{
+  "device": "NVIDIA RTX 6000D",
+  "torch": "2.10.0+cu130",
+  "global_tokens": 524288,
+  "wall_hours": 155,
+  "net_hours": 139.5,
+  "training_deadline": "2026-12-07T08:00:00+08:00",
+  "candidates": {
+    "600m_bf16": {
+      "model": "600m",
+      "precision": "bf16",
+      "micro_batch": 16,
+      "peak_GB": 59.704987648,
+      "peak_reserved_GB": 61.358473216,
+      "peak_reference_tflops": 148,
+      "timed_seconds": 157.94697689500754,
+      "timed_steps": 5,
+      "tokens": 2621440,
+      "tokens_s": 16596.962167516227,
+      "projected_tokens": 8334994400,
+      "non_embedding": 530923520,
+      "tokens_per_non_embedding_parameter": 15.699049083378336,
+      "mfu": 0.45244962416470363,
+      "graphs": 1,
+      "warmup_seconds": 115.7427391599922,
+      "data_seconds": 0.0995015419612173,
+      "last_loss": 8.848115921020508,
+      "last_grad_norm": 1.5065349340438843,
+      "probes": [
+        {
+          "micro_batch": 16,
+          "eager_peak_GB": 72.920322048
+        },
+        {
+          "micro_batch": 64,
+          "eager_peak_GB": null
+        },
+        {
+          "micro_batch": 32,
+          "eager_peak_GB": null
+        }
+      ]
+    },
+    "600m_fp8": {
+      "model": "600m",
+      "precision": "fp8",
+      "micro_batch": 16,
+      "peak_GB": 44.422765568,
+      "peak_reserved_GB": 46.54628864,
+      "peak_reference_tflops": 296,
+      "timed_seconds": 156.19990484500886,
+      "timed_steps": 6,
+      "tokens": 3145728,
+      "tokens_s": 20139.115981673513,
+      "projected_tokens": 10113864045,
+      "non_embedding": 530923520,
+      "tokens_per_non_embedding_parameter": 19.049568655387503,
+      "mfu": 0.27450612241412303,
+      "graphs": 1,
+      "warmup_seconds": 182.8988603419857,
+      "data_seconds": 0.11638929281616583,
+      "last_loss": 8.632823944091797,
+      "last_grad_norm": 1.5855907201766968,
+      "probes": [
+        {
+          "micro_batch": 16,
+          "eager_peak_GB": 73.122011136
+        },
+        {
+          "micro_batch": 64,
+          "eager_peak_GB": null
+        },
+        {
+          "micro_batch": 32,
+          "eager_peak_GB": null
+        }
+      ],
+      "torchao": "0.16.0+cu130",
+      "recipe": "tensorwise"
+    },
+    "411m_bf16": {
+      "model": "411m",
+      "precision": "bf16",
+      "micro_batch": 16,
+      "peak_GB": 49.249994752,
+      "peak_reserved_GB": 50.390368256,
+      "peak_reference_tflops": 148,
+      "timed_seconds": 167.7762455669872,
+      "timed_steps": 7,
+      "tokens": 3670016,
+      "tokens_s": 21874.467315664722,
+      "projected_tokens": 10985357485,
+      "non_embedding": 360780800,
+      "tokens_per_non_embedding_parameter": 30.448841748230503,
+      "mfu": 0.4240543653721883,
+      "graphs": 1,
+      "warmup_seconds": 106.76239741701283,
+      "data_seconds": 0.13972099189413711,
+      "last_loss": 8.599383354187012,
+      "last_grad_norm": 0.8072507381439209,
+      "probes": [
+        {
+          "micro_batch": 16,
+          "eager_peak_GB": 60.579465216
+        },
+        {
+          "micro_batch": 64,
+          "eager_peak_GB": null
+        },
+        {
+          "micro_batch": 32,
+          "eager_peak_GB": null
+        }
+      ]
+    }
+  },
+  "fp8_speedup": 1.2134218164990478,
+  "fp8_eligible": false
+}
