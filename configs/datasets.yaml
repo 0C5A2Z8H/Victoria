@@ -35,3 +35,23 @@ pilot:
   phase_a_tokens: 2000000350
   phase_a_shards: 20
   source_tokens: {fineweb: 1199345057, cosmopedia: 100289477, opencsg: 700365816}
+
+sft_sources:
+  smoltalk:
+    repo: HuggingFaceTB/smoltalk
+    revision: 5feaf2fd3ffca7c237fc38d1861bc30365d48ffa
+    files: [data/all/train-00000-of-00009.parquet, data/all/train-00001-of-00009.parquet]
+  magpie:
+    repo: Magpie-Align/Magpie-Qwen2-Pro-200K-Chinese
+    revision: ee71d5dbafec166eac8f5dcf9e581c90c56ce631
+    files: [data/train-00000-of-00002.parquet, data/train-00001-of-00002.parquet]
+  belle:
+    repo: BelleGroup/train_0.5M_CN
+    revision: 29c35e9b56c7fc91f04a613ed33896f7a19bad54
+    files: [Belle_open_source_0.5M.json]
+sft_lfs_sha256:
+  data/all/train-00000-of-00009.parquet: 6e767604d8140cfaec65b5c56586d0a0df37a6b4124be6009aef943b21a376ce
+  data/all/train-00001-of-00009.parquet: 130a12b24b245bce6e9d33ac614ec823682edd1490fdda0db0661fcdc127e551
+  data/train-00000-of-00002.parquet: 99d6b8073d81a6ad3576fd04bbe3b442f09f2c12c6f60823c1b1092348dc647b
+  data/train-00001-of-00002.parquet: 3d793578a2b3b26c42dc953a98394fe0cf86d5221f156ca8a3f8d78f0a7a5ca3
+  Belle_open_source_0.5M.json: 35f7cf4f4f17b50e931291aae30fdfd32507671a97d3c5059c85a020a2e59ae3

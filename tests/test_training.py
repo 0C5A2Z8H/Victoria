@@ -1,4 +1,5 @@
 import json
+import os
 
 import numpy as np
 import pytest
@@ -15,8 +16,14 @@ from src.training.trainer_pretrain import (
     wsd_lr,
 )
 
+# Keep the hardware checks active unless the caller explicitly hides all GPUs.
+CUDA_HIDDEN = pytest.mark.skipif(
+    os.environ.get("CUDA_VISIBLE_DEVICES") == "",
+    reason="CUDA explicitly disabled for CPU-only run",
+)
 
-@pytest.mark.parametrize("device", ["cpu", "cuda"])
+
+@pytest.mark.parametrize("device", ["cpu", pytest.param("cuda", marks=CUDA_HIDDEN)])
 def test_resume_across_annealing_boundary(tmp_path, device):
     for phase, token in (("A", 3), ("B", 7)):
         folder = tmp_path / phase
@@ -139,7 +146,12 @@ def test_gradient_clip_and_nan_stop():
 
 
 @pytest.mark.parametrize(
-    ("device", "amp"), [("cpu", False), ("cuda", False), ("cuda", True)]
+    ("device", "amp"),
+    [
+        ("cpu", False),
+        pytest.param("cuda", False, marks=CUDA_HIDDEN),
+        pytest.param("cuda", True, marks=CUDA_HIDDEN),
+    ],
 )
 def test_chunked_ce_matches_full_loss_and_all_gradients(device, amp):
     from copy import deepcopy

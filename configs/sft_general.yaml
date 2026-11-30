@@ -1,0 +1,9 @@
+seed: 601
+tokenizer: checkpoints/tokenizer
+output: data/processed/sft_general
+raw: data/raw/sft_sources
+max_length: 2048
+sources:
+  smoltalk: {language: en, train: 110000, val: 1100}
+  magpie: {language: zh, train: 81000, val: 810}
+  belle: {language: zh, train: 9000, val: 90}

@@ -1,0 +1,12 @@
+seed: 1943
+output_dir: data/processed/sft_embodied
+general_train: data/processed/sft_general/train.jsonl
+general_val: data/processed/sft_general/val.jsonl
+tokenizer: checkpoints/tokenizer/tokenizer.json
+counts:
+  train: 22000
+  val: 500
+  test_500: 500
+  dpo_pool_4k: 4000
+replay: 5500
+max_length: 2048

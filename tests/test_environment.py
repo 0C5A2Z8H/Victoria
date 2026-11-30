@@ -1,5 +1,7 @@
+import os
 import sys
 
+import pytest
 import torch
 from torch.nn import functional as F
 
@@ -10,6 +12,10 @@ def test_environment():
     assert torch.version.cuda in {"12.8", "13.0"}
 
 
+@pytest.mark.skipif(
+    os.environ.get("CUDA_VISIBLE_DEVICES") == "",
+    reason="CUDA explicitly disabled for CPU-only run",
+)
 def test_cuda_bf16_sdpa():
     assert torch.cuda.is_available()
     assert torch.cuda.get_device_capability() == (12, 0)
