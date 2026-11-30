@@ -1,0 +1,12 @@
+samples_per_prompt: 4
+temperature: 0.8
+top_p: 0.95
+max_new_tokens: 768
+min_pairs: 2000
+max_pairs: 4000
+validation_fraction: 0.05
+beta: 0.1
+nll_weight: 0.1
+lr: 0.000005
+epochs: 1
+batch_size: 2
