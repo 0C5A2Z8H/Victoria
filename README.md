@@ -60,3 +60,49 @@ python -m scripts.compare_precision
 `python -m src.training.trainer_pretrain` 读取锁定的主配置。每步指标写入 `outputs/logs/pretrain_main.jsonl` 和 `outputs/tb/pretrain/`。每 250 步更新 `checkpoints/pretrain/latest.pt`，从该文件续训时加 `--resume`。同目录的 `snapshots/` 保留 2.5B、5B、7.5B 和最终权重，以及 Phase B 最后五分之一内等距的五个权重快照。
 
 本轮控制进程检查消融、补片、回归及冒烟结果，在 A/B 均达到配置的备料量且训练器通过 `check_budget` 后启动 `hw3-pretrain`。每五个连续完整稳态步按实际耗时计算吞吐，低于 16,000 tokens/s 即停机。前 20 步的实测进度或熔断原因写入 `outputs/overnight_progress.md`。
+
+## Phase 4 收尾与后训练
+
+下列 CPU 命令从仓库根目录、在 `llm-scratch` 环境运行。数据产物保存在 `data/processed/sft_general` 和 `data/processed/sft_embodied`，每个目录的 `manifest.json` 记录样本数、分词器签名与长度分布。首次下载沿用宿主机代理，后续可复用已下载文件。
+
+```bash
+export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 RAYON_NUM_THREADS=2
+nice -n 10 python -m src.data.prepare_sft --config configs/sft_general.yaml
+nice -n 10 python -m src.data.prepare_embodied --config configs/sft_embodied.yaml
+nice -n 10 python -m scripts.prewarm_eval --workers 4
+nice -n 10 python -m scripts.prewarm_eval --stage verify
+nice -n 10 pytest -q
+ruff check .
+```
+
+`scripts.average_checkpoints` 在 CPU 上做权重平均。训练入口为 `src.training.trainer_sft --mode full|lora` 和 `src.training.trainer_dpo`，偏好对由 `src.data.prepare_dpo` 从胜出模型的四次采样中筛选。训练器支持 `--resume`，LoRA 目录包含 `adapter.pt` 和已合并的 `final.pt`。
+
+### 12 月 6 日交接
+
+下列两条命令均从仓库根目录启动。第一条留待用户确认后执行。控制器持有独占锁，等待 PID 3835442 退出，核验末步验证、Final 与五份 Soup 快照，然后执行后训练。状态记录在 `outputs/posttrain_progress.md`，中断后可重新执行同一条命令。
+
+```bash
+tmux new-session -d -s hw3-posttrain -c "$PWD" bash -lc 'source /data/miniconda3/etc/profile.d/conda.sh && conda activate llm-scratch && exec env CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 RAYON_NUM_THREADS=4 nice -n 10 python -u -m scripts.run_posttrain --wait-pid 3835442 --device cuda'
+```
+
+DPO 完成、人工检视通过后，用以下命令启动 Phase 6。调度器在离线模式下读取 `data/raw/hf-eval-cache`，每个实测单元格原子落盘。完整矩阵有 168 格。五个本地模型各评测 500 条具身测试样本。
+
+```bash
+tmux new-session -d -s hw3-eval -c "$PWD" bash -lc 'source /data/miniconda3/etc/profile.d/conda.sh && conda activate llm-scratch && exec env CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 RAYON_NUM_THREADS=4 nice -n 10 python -u -m scripts.run_all_benchmarks --device cuda'
+```
+
+### 推理、报告与本地导出
+
+下列命令供真实模型产出并获准用卡后执行。KV-cache 测速及 RoPE 2048/4096 外推写入 `outputs/inference_bench.json`。汇总入口可随时在 CPU 上单独运行，报告会标出尚待测量的实验。
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python -m src.inference.generate --checkpoint checkpoints/soup/final_soup_weighted.pt --device cuda --bench-speed --bench-rope
+CUDA_VISIBLE_DEVICES=0 python -m src.inference.chat_cli --checkpoint checkpoints/posttrain/Embodied-DPO/final.pt --mode chat --device cuda
+CUDA_VISIBLE_DEVICES=0 python -m src.inference.web_demo --base-soup checkpoints/soup/final_soup_weighted.pt --chat-sft checkpoints/posttrain/Chat-SFT/final.pt --embodied-full checkpoints/posttrain/Embodied-Full/final.pt --lora checkpoints/posttrain/Embodied-LoRA/final.pt --dpo checkpoints/posttrain/Embodied-DPO/final.pt --device cuda
+CUDA_VISIBLE_DEVICES=0 python -m scripts.generate_final_report --sample-chat-checkpoint checkpoints/posttrain/Embodied-DPO/final.pt --device cuda
+CUDA_VISIBLE_DEVICES="" nice -n 10 python -m scripts.plot_curves
+CUDA_VISIBLE_DEVICES="" nice -n 10 python -m scripts.export_hf_release --checkpoint checkpoints/soup/final_soup_weighted.pt --output checkpoints/release/base-soup --dry-run
+CUDA_VISIBLE_DEVICES="" nice -n 10 python -m scripts.export_hf_release --checkpoint checkpoints/posttrain/Embodied-DPO/final.pt --output checkpoints/release/embodied-dpo --dry-run
+```
+
+具身交互模式使用 `--mode embodied --scene <场景JSON>`。Gradio 在本机提供权重切换、流式生成和分步校验。导出目录含 safetensors、分词器与自包含模型代码，支持 `AutoModelForCausalLM.from_pretrained(path, trust_remote_code=True, local_files_only=True)`。实验汇总见 [指标报告](outputs/FINAL_METRICS_REPORT.md)。

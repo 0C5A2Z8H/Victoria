@@ -7,12 +7,18 @@
 
 - Git 使用 SSH 远端和仓库局部提交身份。阶段提交保存在本地。
 - 已验收约 2B Phase A tokens、中英文各 10M 验证 tokens。594M 精度定档后按训练目标的 105% 备料。B 的 FineWeb-Edu、Cosmopedia-v2、中文教育、Wikipedia 占比分别为 50%、12%、34%、4%，维基英中各占 2%。
-- 扩量按源文件顺序流式处理。A/B 分目录写入，提交一个输入文件后更新来源游标。大语料使用 Parquet LFS 摘要、原子替换、分片字节数和分词器签名。评测题目指纹只用于 B。
+- 扩量按源文件顺序流式处理。A/B 分目录写入，提交一个输入文件后更新来源游标。大语料使用 Parquet LFS 摘要、原子替换、分片字节数和分词器签名。评测题目指纹用于预训练 B 和 Stage 1 指令数据。
 - 主预训练预算 155 小时，预留 10% 验证与存盘，有效训练 139.5 小时。全部训练含微调须在北京时间 2026-12-07 08:00 前结束。
 - 取得停服确认后实测优化后的 594M BF16、594M FP8、411M BF16；每档 eager 选可整除 256 的 micro-batch，只编译一次，预热后稳态计时 150 秒至完整步边界。以实测速率计算 `D/N_non_emb`，优先考察 594M 的 18–20× 区间。594M FP8 相对本轮同档 BF16 超过 1.2× 后，用相同初始化、相同序列各运行 200 步（micro=4，每步 8192 tokens）。两组 loss 和梯度范数须全程有限，末 20 步平均 loss 绝对差 ≤0.03，全程裁剪前峰值梯度范数比 FP8/BF16 ≤2。
 - 主模型选用 594M。稳定性通过后锁定 FP8，否则锁定 BF16，按对应吞吐量和净卡时备齐各阶段额外 5% 的分片。旧的 411M 选型记录仅作历史参考。本次确认停服后，vLLM 保持关闭直至用户通知恢复。本次已获连续执行授权。消融完成、A/B 含余量的分片验收、主训练回归和两步冒烟通过后自动衔接主预训练。
 - 经典与现代 123M 消融各用同一段 350,000,000 tokens，现代档 `d_ff=2432`，两组总时限 3 小时。
 - Phase 2–7 采用 nanoGPT 式直接、可读的研究代码。测试集中于续训与 A/B 退火切换、有限梯度及裁剪、assistant 掩码、KV-cache 与 LoRA 合并等价性、DPO 偏好方向和具身状态机逻辑。
+
+- 本轮主预训练期间仅执行 CPU 数据准备、离线预热和微型模型验收。命令显式屏蔽 GPU，重任务使用 nice 10，下载及处理最多 12 个 worker。逐包抽查最后五个完整训练步，目标 19,500 tokens/s，熔断线 16,000。
+- Stage 1 固定 SmolTalk / Magpie-Qwen2-Pro / BELLE 的 revision 和源文件摘要。训练各取 110,000 / 81,000 / 9,000 条，独立验证集各取 1,100 / 810 / 90 条。Stage 2 使用 22,000 条具身训练和 5,500 条通用回放，验证与测试各 500 条，独立 DPO 池 4,000 条。具身四个分区各含 14% 不可行任务，房间布局、物体组合和自然语言模板按分区保留。
+- Snapshot Averaging 在 CPU 上混合浮点权重，按双语验证 BPB 等权平均择优。Stage 2 Full 和 LoRA 共用 Chat-SFT 起点；在平衡的 500 条验证样本上按可执行率、拒答正确率、Step F1、JSON 合法率依次择优，完全同分取 Full。胜出模型按题生成 4 个候选，DPO 使用缓存的 reference logps、β=0.1 和 chosen NLL 权重 0.1。
+- 通用轨迹按实际快照 2.5B / 5B / 7.5B / Final / Final-Soup 汇报。全部列名展开后为 **14 模型 × 12 项 = 168 格**，含 2 项跨词表 BPB、10 项 lm-eval。所有模型使用同一批解码的 EN / ZH 验证文档，BPB 分母为原 UTF-8 字节数。五个本地模型另做 500 题具身测试。
+- 接力启动须经人工确认，PID 退出后核验末步事件、验证与快照。DPO 验收后控制器停止，人工检视进度报告后单独启动离线评测。正式推理、评测、导出的数值和发布目录随真实模型生成。
 
 ---
 
@@ -373,6 +379,6 @@ Codex 完成所有实验后，必须自动汇总生成 `outputs/FINAL_METRICS_RE
 2. **架构消融对照表（每组 0.35B tokens）**：`Classic GPT-2 (~123M)` vs `Modern GPT (~123M)` 的 EN/ZH BPB、吞吐与核心 Benchmark 对比。
 3. **预训练核心能力 Benchmark 总表（含公开基线与 Model Soup 增益）**：
    - 列：`EN BPB | ZH BPB | WikiText-2 | LAMBADA | HellaSwag | PIQA | WinoGrande | ARC-E | ARC-C | MMLU (5-shot) | C-Eval (5-shot) | CMMLU (5-shot)`
-   - 行：公开基线（`GPT-2 Medium 355M`, `Pythia-410M`, `SmolLM-360M`, `GPT-2 Large 774M`, `Qwen2.5-0.5B [工业上界参考]`）+ 本项目中间轨迹（`3B / 8B / 14B`）+ 本项目 `Final Base` + `Final Base (Model Soup)`。
+   - 行：公开基线（`GPT-2 Medium 355M`, `Pythia-410M`, `SmolLM-360M`, `GPT-2 Large 774M`, `Qwen2.5-0.5B [工业上界参考]`）+ 本项目中间轨迹（`2.5B / 5B / 7.5B`）+ 本项目 `Final Base` + `Final Base (Model Soup)`。
 4. **后训练演进与策略对照表**：`Base (Soup)` vs `Stage 1 Chat-SFT` vs `Stage 2 Embodied Full-SFT` vs `Stage 2 Embodied LoRA` vs `Stage 3 Embodied DPO` 的可训练参数、显存、耗时、具身 500 题四项指标（JSON 合法率 / 状态机可执行率 / Step F1 / 不可行拒答 Acc），以及微调后核心 Benchmark 平均分变化（验证遗忘控制）。
 5. **推理性能与定性样例展示**：BF16 + KV-Cache 下的单卡生成速度（tokens/s）与显存占用，外加中英通用问答与具身任务规划（含不可行拒答）典型输出样例。
