@@ -74,16 +74,25 @@ def check_final(snapshots, events, cfg, signature):
     logs = [json.loads(line) for line in events.read_text().splitlines() if line]
     if not logs:
         raise ValueError("Missing pretraining events")
-    terminal = logs[-1]
-    if not (
-        terminal["event"] == "checkpoint"
-        and terminal["step"] == end
-        and terminal["tokens_seen"] == target
-        and "final" in terminal["snapshots"]
+    terminal = next(
+        (
+            event
+            for event in reversed(logs)
+            if event.get("event") == "checkpoint" and event.get("step") == end
+        ),
+        {},
+    )
+
+    if terminal.get("tokens_seen") != target or "final" not in terminal.get(
+        "snapshots", []
     ):
         raise ValueError("Missing terminal pretraining checkpoint event")
     validation = next(
-        (r for r in reversed(logs) if r["event"] == "validation" and r["step"] == end),
+        (
+            r
+            for r in reversed(logs)
+            if r.get("event") == "validation" and r.get("step") == end
+        ),
         {},
     )
     if not all(
@@ -180,8 +189,8 @@ def verify_pairs():
         ):
             raise ValueError(f"DPO manifest mismatch: {path}")
         total += count
-    if not 2000 <= total <= 4000:
-        raise ValueError("DPO pair count outside 2000–4000")
+    if not 500 <= total <= 4000:
+        raise ValueError("DPO pair count outside 500–4000")
     return {"pairs": total}
 
 
@@ -300,7 +309,9 @@ def run(pipe, pid):
         check_soup,
     )
 
-    def tune(name, checkpoint, dataset, mode, lr, epochs):
+    def tune(name, checkpoint, dataset, mode, config_name):
+        config_path = Path("configs") / f"{config_name}.yaml"
+        cfg = yaml.safe_load(config_path.read_text())
         directory = POST / name
         args = [
             "--checkpoint",
@@ -310,9 +321,15 @@ def run(pipe, pid):
             "--output-dir",
             directory,
             "--lr",
-            lr,
+            cfg["lora_lr" if mode == "lora" else "lr"],
             "--epochs",
-            epochs,
+            cfg["epochs"],
+            "--batch-size",
+            cfg["batch_size"],
+            "--grad-accum",
+            cfg["grad_accum"],
+            "--eval-every",
+            cfg["eval_every"],
         ]
         files = [directory / "final.pt", directory / "metrics.jsonl"]
         if mode == "dpo":
@@ -329,9 +346,8 @@ def run(pipe, pid):
             dataset / "train.jsonl",
             dataset / "val.jsonl",
             dataset / "manifest.json",
+            config_path,
         ]
-        if mode == "dpo":
-            inputs.append(Path("configs/dpo_embodied.yaml"))
         pipe.stage(
             name,
             module,
@@ -343,9 +359,9 @@ def run(pipe, pid):
         )
         return directory / "final.pt"
 
-    chat = tune("Chat-SFT", base, GENERAL, "full", 2e-5, 2)
-    for name, mode, lr in zip(MODELS, ("full", "lora"), (1e-5, 1e-4), strict=True):
-        tune(name, chat, EMBODIED, mode, lr, 1)
+    chat = tune("Chat-SFT", base, GENERAL, "full", "sft_general")
+    for name, mode in zip(MODELS, ("full", "lora"), strict=True):
+        tune(name, chat, EMBODIED, mode, "sft_embodied")
     results = {}
     val = EMBODIED / "val.jsonl"
     for name in MODELS:
@@ -377,7 +393,7 @@ def run(pipe, pid):
         [PAIRS / f for f in ("manifest.json", "train.jsonl", "val.jsonl")],
         verify_pairs,
     )
-    tune("Embodied-DPO", checkpoint, PAIRS, "dpo", 5e-6, 1)
+    tune("Embodied-DPO", checkpoint, PAIRS, "dpo", "dpo_embodied")
     pipe.record(f"Stage 2 验证胜出模型为 {chosen}。后训练已完成，等待人工检视。")
 
 

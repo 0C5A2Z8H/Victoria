@@ -9,6 +9,7 @@ import math
 import os
 import subprocess
 import sys
+from functools import cached_property
 from importlib.metadata import version
 from pathlib import Path
 
@@ -144,7 +145,19 @@ def load_lm(name, path, args, model_signature):
             export_native(path, export, TOKENIZER)
             ready.touch()
         path = export
-    return HFLM(
+
+    class BenchmarkLM(HFLM):
+        @cached_property
+        def max_context_batch_size(self):
+            return super()._detect_batch_size()
+
+        def _detect_batch_size(self, requests=None, pos=0):
+            # Each rolling BPB chunk probes the same model at its maximum context.
+            if requests is None:
+                return self.max_context_batch_size
+            return super()._detect_batch_size(requests, pos)
+
+    return BenchmarkLM(
         pretrained=str(path),
         backend="causal",
         batch_size=args.batch_size,
@@ -273,15 +286,29 @@ def run(args):
         temp.unlink()
 
 
-def main():
+def parse_args(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--models", nargs="+", choices=MODELS, default=MODELS)
     cli.add_argument("--tasks", nargs="+", choices=TASKS, default=TASKS)
     cli.add_argument("--device", choices=["cuda", "cpu"], default="cpu")
-    cli.add_argument("--batch-size", type=int, default=1)
+    cli.add_argument(
+        "--batch-size",
+        help="Positive integer or auto (default: auto on CUDA, 1 on CPU)",
+    )
     cli.add_argument("--output", type=Path, default=Path("outputs/benchmarks"))
     cli.add_argument("--skip-embodied", action="store_true")
-    args = cli.parse_args()
+    args = cli.parse_args(argv)
+    if args.batch_size is None:
+        args.batch_size = "auto" if args.device == "cuda" else "1"
+    elif args.batch_size != "auto" and not (
+        args.batch_size.isdecimal() and int(args.batch_size) > 0
+    ):
+        cli.error("--batch-size must be auto or a positive integer")
+    return args
+
+
+def main():
+    args = parse_args()
     cache = Path("data/raw/hf-eval-cache").resolve()
     os.environ.update(
         HF_HOME=str(cache),

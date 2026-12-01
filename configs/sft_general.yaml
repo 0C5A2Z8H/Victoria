@@ -7,3 +7,8 @@ sources:
   smoltalk: {language: en, train: 110000, val: 1100}
   magpie: {language: zh, train: 81000, val: 810}
   belle: {language: zh, train: 9000, val: 90}
+batch_size: 8
+grad_accum: 8
+epochs: 2
+eval_every: 1000
+lr: 0.00002

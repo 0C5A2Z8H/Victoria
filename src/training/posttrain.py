@@ -53,6 +53,7 @@ def arguments(dpo=False):
     p.add_argument("--epochs", type=int, default=1 if dpo else 2)
     p.add_argument("--lr", type=float)
     p.add_argument("--batch-size", type=int, default=2 if dpo else 8)
+    p.add_argument("--grad-accum", type=int, default=1)
     p.add_argument("--eval-every", type=int, default=250)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--resume", action="store_true")
@@ -75,19 +76,40 @@ def batches(lengths, size, seed):
 
 def batch_tensors(examples, pad_id, device):
     ids, labels = collate(examples, pad_id)
-    lengths = torch.tensor([len(ex[0]) for ex in examples])
-    mask = torch.arange(ids.size(1)) < lengths[:, None]
-    return ids.to(device), labels.to(device), mask.to(device)
+    # Each sample has its own row. Causality keeps right-padding outside every
+    # supervised token's history; collate already assigns padding label -100.
+    return ids.to(device), labels.to(device)
 
 
 def autocast(device):
     return torch.autocast(device, dtype=torch.bfloat16, enabled=device == "cuda")
 
 
+def accumulate(model, objective, microbatches, device):
+    numerator = 0.0
+    denominator = 0
+    for indices in microbatches:
+        with autocast(device):
+            loss, weight, _ = objective("train", indices)
+        if len(microbatches) == 1:
+            loss.backward()
+            return loss.item()
+        # SFT supplies the number of supervised tokens; DPO supplies pairs.
+        (loss * weight).backward()
+        numerator += loss.detach().item() * weight
+        denominator += weight
+    for parameter in model.parameters():
+        if parameter.grad is not None:
+            parameter.grad.div_(denominator)
+    return numerator / denominator
+
+
 def train(args, read_split, make_objective):
     """An objective returns mean loss, its denominator, and batch-mean diagnostics."""
-    if min(args.epochs, args.batch_size, args.eval_every) < 1:
-        raise ValueError("epochs, batch-size and eval-every must be positive")
+    if min(args.epochs, args.batch_size, args.eval_every, args.grad_accum) < 1:
+        raise ValueError(
+            "epochs, batch-size, grad-accum and eval-every must be positive"
+        )
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
     log = out / "metrics.jsonl"
@@ -101,7 +123,7 @@ def train(args, read_split, make_objective):
     model.to(args.device)
     identity = {
         key: getattr(args, key)
-        for key in ("epochs", "seed", "lr", "batch_size", "mode")
+        for key in ("epochs", "seed", "lr", "batch_size", "mode", "grad_accum")
     }
     identity.update(tokenizer=signature, checkpoint=digest(args.checkpoint))
     splits = {}
@@ -120,6 +142,7 @@ def train(args, read_split, make_objective):
     step = 0
     if args.resume:
         state = torch.load(latest, weights_only=True, map_location="cpu", mmap=True)
+        state["identity"].setdefault("grad_accum", 1)
         if state["identity"] != identity:
             raise ValueError("Incompatible resume data or training configuration")
         model.load_state_dict(state["model"])
@@ -132,14 +155,16 @@ def train(args, read_split, make_objective):
     prepare_log(log, step if args.resume else None)
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     fraction = trainable / sum(p.numel() for p in model.parameters())
-    per_epoch = math.ceil(len(lengths["train"]) / args.batch_size)
+    per_epoch = math.ceil(len(lengths["train"]) / (args.batch_size * args.grad_accum))
     total = per_epoch * args.epochs
     warmup = max(1, math.ceil(total * 0.05))
     val_batches = batches(lengths["val"], args.batch_size, args.seed)
     with SummaryWriter(str(out / "tensorboard"), purge_step=step + 1) as writer:
         for epoch in range(step // per_epoch, args.epochs):
             order = batches(lengths["train"], args.batch_size, args.seed + epoch)
-            for indices in order[step % per_epoch :]:
+            first_batch = (step % per_epoch) * args.grad_accum
+            for start in range(first_batch, len(order), args.grad_accum):
+                group_batches = order[start : start + args.grad_accum]
                 model.train()
                 started = time.perf_counter()
                 step += 1
@@ -154,16 +179,16 @@ def train(args, read_split, make_objective):
                 for group in optimizer.param_groups:
                     group["lr"] = lr
                 optimizer.zero_grad(set_to_none=True)
-                with autocast(args.device):
-                    loss, _, _ = objective("train", indices)
-                loss.backward()
+                loss = accumulate(model, objective, group_batches, args.device)
                 grad = torch.nn.utils.clip_grad_norm_(
                     model.parameters(), 1.0, error_if_nonfinite=True
                 )
                 optimizer.step()
                 metrics = {
                     "step": step,
-                    "loss": loss.item(),
+                    "loss": loss,
+                    "microbatches": len(group_batches),
+                    "examples": sum(len(batch) for batch in group_batches),
                     "lr": lr,
                     "grad_norm": grad.item(),
                     "trainable_parameters": trainable,

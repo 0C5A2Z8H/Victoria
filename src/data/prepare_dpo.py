@@ -101,10 +101,48 @@ def select_pair(row, candidates, fits):
     }, source
 
 
-def collect(pool, output_dir, sample, cfg, seed, provenance, fits):
+def cached_draws(db, ordinal, row, sample, seed, count, *, recovery=False):
+    column = "recovery_candidates" if recovery else "candidates"
+    cached = db.execute(
+        f"SELECT {column} FROM samples WHERE ordinal=?", (ordinal,)
+    ).fetchone()
+    if cached and cached[0] is not None:
+        return json.loads(cached[0])
+    seed_key = f"{seed}/{ordinal}" + ("/recovery" if recovery else "")
+    prompt_seed = int.from_bytes(hashlib.sha256(seed_key.encode()).digest()[:8], "big")
+    candidates = list(sample(row, prompt_seed))
+    if len(candidates) != count:
+        raise ValueError("Wrong candidate count")
+    encoded = json.dumps(candidates, ensure_ascii=False)
+    if recovery:
+        db.execute(
+            "UPDATE samples SET recovery_candidates=? WHERE ordinal=?",
+            (encoded, ordinal),
+        )
+    else:
+        db.execute(
+            "INSERT INTO samples (ordinal, candidates) VALUES (?,?)", (ordinal, encoded)
+        )
+    db.commit()
+    return candidates
+
+
+def collect(pool, output_dir, sample, cfg, seed, provenance, fits, *, resample=None):
     if not 0 < cfg["validation_fraction"] < 1:
         raise ValueError("validation_fraction must be inside (0, 1)")
     pairs, seen = [], set()
+    eligible = []
+    recovery_counts = Counter()
+    threshold = cfg.get("recovery_threshold", 2000)
+    temperature = cfg.get("recovery_temperature", 1.0)
+
+    def add_pair(pair):
+        key = json.dumps(pair["prompt"], sort_keys=True, ensure_ascii=False)
+        if key in seen:
+            raise ValueError("Duplicate DPO prompt")
+        seen.add(key)
+        pairs.append(pair)
+
     counts = Counter()
     output_dir.mkdir(parents=True, exist_ok=True)
     signature = {
@@ -124,6 +162,10 @@ def collect(pool, output_dir, sample, cfg, seed, provenance, fits):
         db.execute(
             "CREATE TABLE IF NOT EXISTS samples (ordinal INTEGER PRIMARY KEY, candidates TEXT NOT NULL)"
         )
+        if "recovery_candidates" not in {
+            col[1] for col in db.execute("PRAGMA table_info(samples)")
+        }:
+            db.execute("ALTER TABLE samples ADD COLUMN recovery_candidates TEXT")
         signature_json = json.dumps(signature, sort_keys=True)
         db.execute("INSERT OR IGNORE INTO metadata VALUES (1, ?)", (signature_json,))
         if (
@@ -136,35 +178,37 @@ def collect(pool, output_dir, sample, cfg, seed, provenance, fits):
         db.commit()
         for ordinal, line in enumerate(f):
             row = json.loads(line)
-            cached = db.execute(
-                "SELECT candidates FROM samples WHERE ordinal=?", (ordinal,)
-            ).fetchone()
-            if cached is None:
-                prompt_seed = int.from_bytes(
-                    hashlib.sha256(f"{seed}/{ordinal}".encode()).digest()[:8], "big"
-                )
-                candidates = list(sample(row, prompt_seed))
-                if len(candidates) != cfg["samples_per_prompt"]:
-                    raise ValueError("Wrong candidate count")
-                db.execute(
-                    "INSERT INTO samples VALUES (?,?)",
-                    (ordinal, json.dumps(candidates, ensure_ascii=False)),
-                )
-                db.commit()
-            else:
-                candidates = json.loads(cached[0])
+            candidates = cached_draws(
+                db, ordinal, row, sample, seed, cfg["samples_per_prompt"]
+            )
             counts["prompts_sampled"] += 1
             pair, status = select_pair(row, candidates, fits)
             counts[status] += 1
-            if pair is None:
-                continue
-            key = json.dumps(pair["prompt"], sort_keys=True, ensure_ascii=False)
-            if key in seen:
-                raise ValueError("Duplicate DPO prompt")
-            seen.add(key)
-            pairs.append(pair)
-            if len(pairs) == cfg["max_pairs"]:
-                break
+            if status == "all_correct":
+                eligible.append((ordinal, row, candidates))
+            if pair is not None:
+                add_pair(pair)
+                if len(pairs) == cfg["max_pairs"]:
+                    break
+        first_pairs = len(pairs)
+        if first_pairs < min(threshold, cfg["max_pairs"]):
+            for ordinal, row, original in eligible:
+                candidates = cached_draws(
+                    db,
+                    ordinal,
+                    row,
+                    resample or sample,
+                    seed,
+                    cfg["samples_per_prompt"],
+                    recovery=True,
+                )
+                # The first round supplies sampled valid completions even if round two has none.
+                pair, status = select_pair(row, [*original, *candidates], fits)
+                recovery_counts[status] += 1
+                if pair is not None:
+                    add_pair(pair)
+                    if len(pairs) == cfg["max_pairs"]:
+                        break
     if len(pairs) < max(2, cfg["min_pairs"]):
         raise ValueError(
             f"Only {len(pairs)} preference pairs eligible; need {cfg['min_pairs']}"
@@ -175,6 +219,15 @@ def collect(pool, output_dir, sample, cfg, seed, provenance, fits):
     manifest = {
         **signature,
         "counts": dict(counts),
+        "recovery": {
+            "threshold": threshold,
+            "temperature": temperature,
+            "first_round_pairs": first_pairs,
+            "eligible_prompts": len(eligible),
+            "prompts_resampled": sum(recovery_counts.values()),
+            "pairs_added": len(pairs) - first_pairs,
+            "outcomes": dict(recovery_counts),
+        },
         "splits": {},
     }
     for split, rows in (("train", pairs[nval:]), ("val", pairs[:nval])):
@@ -221,6 +274,13 @@ def main(argv=None):
     def sample(row, seed):
         return sample_group(model, tok, chat_prompt(row["messages"]), cfg, seed)
 
+    recovery_cfg = {**cfg, "temperature": cfg.get("recovery_temperature", 1.0)}
+
+    def resample(row, seed):
+        return sample_group(
+            model, tok, chat_prompt(row["messages"]), recovery_cfg, seed
+        )
+
     def fits(prompt, completion):
         messages = [*prompt, {"role": "assistant", "content": completion}]
         ids = tok.apply_chat_template(messages, tokenize=True, return_dict=False)
@@ -239,6 +299,7 @@ def main(argv=None):
             "tokenizer_sha256": digest(args.tokenizer / "tokenizer.json"),
         },
         fits,
+        resample=resample,
     )
 
 

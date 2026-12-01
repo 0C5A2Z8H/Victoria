@@ -9,7 +9,7 @@ from time import perf_counter
 import torch
 
 from src.data.pretrain_dataset import Shards
-from src.eval.validation import validation_metrics
+from src.eval.validation import validation_batch_size, validation_metrics
 from src.inference.checkpoint import (
     chat_prompt,
     load_model,
@@ -159,7 +159,7 @@ def bench_speed(model, ids, decode_steps=32):
     return result
 
 
-def bench_rope(model, val_root, lengths=(2048, 4096)):
+def bench_rope(model, val_root, lengths=(2048, 4096), *, batch_size=None):
     if model.position is not None or model.config.rope_theta != 100000:
         raise ValueError("RoPE extrapolation requires a rotary model with theta 100000")
     result = {}
@@ -179,7 +179,11 @@ def bench_rope(model, val_root, lengths=(2048, 4096)):
                     raise ValueError(f"Validation tokenizer differs for {lang}")
                 byte_count = sum(s["bytes"] for s in data.manifest["shards"])
                 result[str(length)][lang] = validation_metrics(
-                    model, data.parts, byte_count, device
+                    model,
+                    data.parts,
+                    byte_count,
+                    device,
+                    batch_size=validation_batch_size(device, length, batch_size),
                 )
     finally:
         model.config.max_seq_len = original
@@ -201,6 +205,9 @@ def main():
     cli.add_argument("--bench-speed", action="store_true")
     cli.add_argument("--bench-rope", action="store_true")
     cli.add_argument("--decode-steps", type=int, default=32)
+    cli.add_argument(
+        "--batch-size", type=int, help="Override RoPE validation sequences per batch"
+    )
     cli.add_argument("--val-root", default="data/processed")
     cli.add_argument(
         "--output", type=Path, default=Path("outputs/inference_bench.json")
@@ -221,7 +228,9 @@ def main():
                 args.decode_steps,
             )
         if args.bench_rope:
-            report["rope"] = bench_rope(model, args.val_root)
+            report["rope"] = bench_rope(
+                model, args.val_root, batch_size=args.batch_size
+            )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     else:

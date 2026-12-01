@@ -7,6 +7,17 @@ import torch
 from torch.nn import functional as F
 
 
+def validation_batch_size(device, length, batch_size=None):
+    """Use up to 16k context tokens per CUDA validation batch."""
+    if batch_size is not None:
+        if batch_size < 1:
+            raise ValueError("Validation batch size must be positive")
+        return batch_size
+    if torch.device(device).type == "cuda":
+        return max(1, min(8, 16384 // length))
+    return 1
+
+
 @torch.inference_mode()
 def validation_metrics(model, parts, byte_count, device, batch_size=1, forward=None):
     """Score whole shards with an EOS prefix and one prediction per text token."""

@@ -10,3 +10,9 @@ counts:
   dpo_pool_4k: 4000
 replay: 5500
 max_length: 2048
+batch_size: 8
+grad_accum: 4
+epochs: 2
+eval_every: 400
+lr: 0.00001
+lora_lr: 0.0001

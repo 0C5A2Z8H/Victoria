@@ -1,5 +1,6 @@
 import json
 from dataclasses import asdict
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -35,7 +36,8 @@ def test_cpu_posttraining_pipeline(tmp_path, monkeypatch):
     )
     snapshots = tmp_path / "snapshots"
     snapshots.mkdir()
-    for name in [f"soup-{i:02}" for i in range(1, 6)] + ["final"]:
+    names = [f"soup-{i:02}" for i in range(1, 5)] + ["final"]
+    for name in names:
         model = GPTForCausalLM(cfg)
         torch.save(
             {
@@ -45,6 +47,7 @@ def test_cpu_posttraining_pipeline(tmp_path, monkeypatch):
             },
             snapshots / f"{name}.pt",
         )
+    (snapshots / "soup-05.pt").hardlink_to(snapshots / "final.pt")
     for lang in ("en", "zh"):
         val = tmp_path / f"val_{lang}"
         val.mkdir()
@@ -57,9 +60,18 @@ def test_cpu_posttraining_pipeline(tmp_path, monkeypatch):
                 }
             )
         )
+    validate = average_checkpoints.validation_metrics
+
+    def checked_validation(*args, batch_size):
+        assert batch_size == 2
+        return validate(*args, batch_size=batch_size)
+
+    monkeypatch.setattr(average_checkpoints, "validation_metrics", checked_validation)
     report = tmp_path / "soup.json"
     average_checkpoints.main(
         [
+            "--batch-size",
+            "2",
             "--snapshots",
             str(snapshots),
             "--output-dir",
@@ -73,12 +85,16 @@ def test_cpu_posttraining_pipeline(tmp_path, monkeypatch):
         ]
     )
     records = json.loads(report.read_text())
+    assert [Path(p).stem for p in records["inputs"]] == names
+    assert records["comparisons"][0]["weights"] == [0.2] * 5
+    assert all(len(c["weights"]) == 5 for c in records["comparisons"])
     assert records["winner"]["mean_bpb"] == min(
         r["mean_bpb"] for r in records["comparisons"]
     )
     uniform, _ = load_base(tmp_path / "final_soup_uniform.pt", sig)
     source_weights = [
-        load_base(p, sig)[0].embed.weight.detach() for p in snapshots.glob("*.pt")
+        load_base(snapshots / f"{name}.pt", sig)[0].embed.weight.detach()
+        for name in names
     ]
     torch.testing.assert_close(
         uniform.embed.weight, torch.stack(source_weights).mean(0)
@@ -319,3 +335,32 @@ def test_preference_collection_resumes_each_prompt(tmp_path):
     for path in out.glob("*.jsonl"):
         for line in path.read_text().splitlines():
             assert json.loads(line)["rejected"].startswith("bad ")
+
+
+def test_soup_alias_accepts_equivalent_copy_and_rejects_different_snapshot(tmp_path):
+    paths = [tmp_path / f"soup-{i:02}.pt" for i in range(1, 6)]
+    final = tmp_path / "final.pt"
+    for step, path in enumerate(paths, 1):
+        torch.save({"model": {"x": torch.tensor([float(step)])}, "steps": step}, path)
+    state = torch.load(paths[-1], weights_only=True)
+    torch.save(state, final)
+    assert average_checkpoints.soup_inputs(tmp_path) == [*paths[:4], final]
+    paths[0].unlink()
+    paths[0].hardlink_to(paths[1])
+    with pytest.raises(ValueError, match="distinct"):
+        average_checkpoints.soup_inputs(tmp_path)
+    state["model"]["x"] += 1
+    torch.save(state, final)
+    with pytest.raises(ValueError, match="soup-05"):
+        average_checkpoints.soup_inputs(tmp_path)
+
+
+def test_validation_batch_size_by_context_and_device():
+    from src.eval.validation import validation_batch_size
+
+    assert validation_batch_size("cpu", 2048) == 1
+    assert validation_batch_size("cuda", 2048) == 8
+    assert validation_batch_size("cuda:0", 4096) == 4
+    assert validation_batch_size("cpu", 2048, 3) == 3
+    with pytest.raises(ValueError):
+        validation_batch_size("cpu", 2048, 0)

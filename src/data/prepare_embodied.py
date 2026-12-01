@@ -12,99 +12,24 @@ import yaml
 from tokenizers import Tokenizer
 
 from src.data.decontaminate import normalize
+from src.data.embodied_prompt import (
+    BOX,
+    CHINESE,
+    DEVICES,
+    FOOD,
+    PERSON,
+    SKILLS,  # noqa: F401 - also exposed for existing dataset consumers
+    SURFACE,
+    compact,
+    format_embodied_messages,
+)
 from src.data.embodied_sim import execute
 from src.eval.eval_embodied import goal_met, score
 
 SPLITS = ("train", "val", "test_500", "dpo_pool_4k")
-SKILLS = (
-    "navigate_to",
-    "pick_up",
-    "place_on",
-    "open",
-    "close",
-    "toggle_on",
-    "toggle_off",
-    "slice",
-    "clean",
-    "hand_over",
-    "inspect",
-)
 ROOMS = ("kitchen", "living_room", "study", "bedroom")
 LAYOUTS = list(itertools.permutations(ROOMS))
-FOOD = [
-    "apple",
-    "carrot",
-    "tomato",
-    "cucumber",
-    "pear",
-    "potato",
-    "radish",
-    "lemon",
-    "pepper",
-    "onion",
-    "beet",
-    "turnip",
-]
-BOX = ["pantry", "cupboard", "locker", "trunk", "bin", "hamper", "chest", "cabinet"]
-PERSON = ["Alex", "Mei", "Robin", "Sam", "Jia", "Lee", "Dana", "Kai"]
-SURFACE = [
-    "workbench",
-    "table",
-    "counter",
-    "shelf",
-    "cart",
-    "sideboard",
-    "desk",
-    "stand",
-]
 TOOLS = ["paring_knife", "kitchen_knife", "utility_knife", "chef_knife"]
-DEVICES = ["lamp", "radio", "fan", "heater", "speaker"]
-
-# Localized names map user requests to the simulator's object keys.
-CHINESE = {
-    **dict(
-        zip(
-            FOOD,
-            [
-                "苹果",
-                "胡萝卜",
-                "西红柿",
-                "黄瓜",
-                "梨",
-                "土豆",
-                "小萝卜",
-                "柠檬",
-                "甜椒",
-                "洋葱",
-                "甜菜",
-                "芜菁",
-            ],
-            strict=True,
-        )
-    ),
-    **dict(
-        zip(
-            BOX,
-            ["食品柜", "橱柜", "储物柜", "大箱子", "收纳箱", "篮筐", "木箱", "壁柜"],
-            strict=True,
-        )
-    ),
-    **dict(
-        zip(
-            PERSON,
-            ["亚历克斯", "小梅", "罗宾", "山姆", "小佳", "阿李", "达娜", "小凯"],
-            strict=True,
-        )
-    ),
-    **dict(
-        zip(
-            SURFACE,
-            ["工作台", "桌子", "操作台", "架子", "推车", "餐边柜", "书桌", "置物台"],
-            strict=True,
-        )
-    ),
-    **dict(zip(DEVICES, ["灯", "收音机", "电扇", "暖风机", "音箱"], strict=True)),
-}
 
 
 # Every column expresses the same subgoal using split-specific syntax and vocabulary.
@@ -175,8 +100,64 @@ PHRASES = {
 }
 
 
-def compact(value):
-    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+TRAIN_PHRASES = {
+    "unpack": [
+        (
+            "Retrieve {f} from {b} and close the door before food prep",
+            "取出{b}里的{f}，关好门再备菜",
+        ),
+        (
+            "Before starting prep, remove {f} and close {b}",
+            "先拿出{f}，合上{b}才开始处理食材",
+        ),
+        (
+            "Get {f} out and leave {b} closed before you start cutting",
+            "切之前，把{f}拿出来并关严{b}",
+        ),
+    ],
+    "move": [
+        ("Set {f} down on {d}", "将{f}搁到{d}上"),
+        ("Carry {f} to {d} and put it there", "把{f}运到{d}上放好"),
+        ("Use {d} as the resting place for {f}", "请把{d}当作{f}的放置处"),
+    ],
+    "give": [
+        ("Pass {f} to {p}", "把{f}递到{p}手里"),
+        ("Hand {p} the {f}", "请给{p}送去{f}并交给本人"),
+        ("Take {f} to {p} and hand it over", "让{p}接过{f}"),
+    ],
+    "wash": [
+        ("Get {f} rinsed at the sink", "把{f}拿到水槽冲洗"),
+        ("Use water to wash off {f}", "用水把{f}洗净"),
+        ("Clean {f} under the tap", "到水龙头下洗一洗{f}"),
+    ],
+    "cut": [
+        ("Cut {f} with the knife", "拿刀把{f}切好"),
+        ("Make slices of {f}", "将{f}改刀切片"),
+        ("Use a knife to slice up {f}", "请把{f}用刀切成片"),
+    ],
+    "check": [
+        ("Check over {f}", "查验一下{f}"),
+        ("Examine {f} closely", "请仔细检查{f}"),
+        ("Have a look at the state of {f}", "看看{f}的状态如何"),
+    ],
+    "on": [
+        ("Turn {a} on", "把{a}开启"),
+        ("Start up {a}", "启动一下{a}"),
+        ("Activate {a}", "让{a}运转起来"),
+    ],
+    "off": [
+        ("Turn {a} off", "把{a}关闭"),
+        ("Stop {a} from running", "让{a}停止工作"),
+        ("Power down {a}", "请切断{a}的电源"),
+    ],
+    "shut": [
+        ("Finally shut {b}", "末了把{b}合上"),
+        ("Finish by closing {b}", "收尾时关好{b}"),
+        ("Once done, leave {b} closed", "办完后记得关严{b}"),
+    ],
+}
+for clause, variants in TRAIN_PHRASES.items():
+    variants.insert(0, PHRASES[clause][0])
 
 
 def digest(value):
@@ -305,7 +286,11 @@ def make_task(split, language, reason, rng):
     lang = int(language == "zh")
     if lang:
         terms = {key: CHINESE[name] for key, name in terms.items()}
-    phrases = [PHRASES[c][column][lang].format(**terms) for c in clauses]
+    forms = [PHRASES[c][column][lang] for c in clauses]
+    if split == "train":
+        wording = random.Random(digest([scene, clauses, language]))
+        forms = [wording.choice(TRAIN_PHRASES[c])[lang] for c in clauses]
+    phrases = [form.format(**terms) for form in forms]
     instruction = ("，然后" if lang else ", then ").join(phrases) + (
         "。" if lang else "."
     )
@@ -375,23 +360,8 @@ def make_task(split, language, reason, rng):
         )
     ):
         raise ValueError("Reference failed evaluator")
-    system = (
-        "请根据场景规划任务。机器人只有一只手。返回含 feasible、goal 和 plan 的 JSON，"
-        "不可行时给出 reason 和空 plan。技能："
-        if lang
-        else "Plan for a single-gripper robot. Return JSON with feasible, goal and plan. "
-        "For an impossible task give a reason and empty plan. Skills: "
-    )
-    glossary = {name: CHINESE[name] for name in objects if name in CHINESE}
-    context = compact(scene) + ("\n物体名称：" + compact(glossary) if lang else "")
-    messages = [
-        {
-            "role": "system",
-            "content": system + ", ".join(SKILLS) + "\n" + context,
-        },
-        {"role": "user", "content": instruction},
-        {"role": "assistant", "content": compact(ref)},
-    ]
+    messages = format_embodied_messages(scene, instruction, language)
+    messages.append({"role": "assistant", "content": compact(ref)})
     return {
         "source": "embodied",
         "language": language,
@@ -402,7 +372,7 @@ def make_task(split, language, reason, rng):
         "messages": messages,
         "layout": layout,
         "object_pair": [f, b],
-        "template": [PHRASES[c][column][lang] for c in clauses],
+        "template": forms,
         "reason_category": reason,
     }
 
@@ -468,8 +438,17 @@ def build(cfg, synthetic_only=False):
     tokenizer = Tokenizer.from_file(cfg["tokenizer"])
     synthetic = out / ".train.embodied.jsonl"
     metadata = out / ".synthetic.json"
-    signature = digest([file_hash(__file__), file_hash(cfg["tokenizer"]), cfg])
     token_sha = file_hash(cfg["tokenizer"])
+    signature = digest(
+        [
+            file_hash(__file__),
+            file_hash(Path(__file__).with_name("embodied_prompt.py")),
+            token_sha,
+            cfg["seed"],
+            cfg["counts"],
+            cfg["max_length"],
+        ]
+    )
     cache = json.loads(metadata.read_text()) if metadata.is_file() else {}
     lengths = []
     report = {}

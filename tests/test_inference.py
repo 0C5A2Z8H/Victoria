@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 import torch
 
+from src.inference import generate
 from src.inference.chat_cli import plan_trace
 from src.inference.generate import (
     bench_rope,
@@ -88,7 +89,7 @@ def test_utf8_stream(monkeypatch, model):
     assert list(stream_text(model, Tokenizer(), "test")) == ["a", "猫"]
 
 
-def test_benchmarks(model, tmp_path):
+def test_benchmarks(model, tmp_path, monkeypatch):
     for lang in ("en", "zh"):
         path = tmp_path / f"val_{lang}"
         path.mkdir()
@@ -96,7 +97,16 @@ def test_benchmarks(model, tmp_path):
         (path / "manifest.json").write_text(
             json.dumps({"shards": [{"file": "part.bin", "tokens": 17, "bytes": 20}]})
         )
-    report = bench_rope(model, tmp_path, (8, 16))
+    validate = generate.validation_metrics
+    batches = []
+
+    def checked_validation(*args, batch_size):
+        batches.append(batch_size)
+        return validate(*args, batch_size=batch_size)
+
+    monkeypatch.setattr(generate, "validation_metrics", checked_validation)
+    report = bench_rope(model, tmp_path, (8, 16), batch_size=2)
+    assert batches == [2] * 4
     assert model.config.max_seq_len == 32
     assert report["16"]["zh"]["tokens"] == 17
     assert report["8"]["en"]["ppl"] > 1

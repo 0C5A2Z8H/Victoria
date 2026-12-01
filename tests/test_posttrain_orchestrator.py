@@ -41,7 +41,14 @@ def test_terminal_gate_needs_events_and_matching_immutable_snapshots(tmp_path):
     events.write_text(json.dumps(validation) + "\n")
     with pytest.raises(ValueError, match="terminal"):
         relay.check_final(tmp_path, events, cfg, "sig")
-    events.write_text(json.dumps(validation) + "\n" + json.dumps(terminal))
+    events.write_text(
+        "\n".join(
+            map(
+                json.dumps,
+                [validation, terminal, {"event": "summary"}, {"finished": True}],
+            )
+        )
+    )
     assert len(relay.check_final(tmp_path, events, cfg, "sig")) == 6
     with pytest.raises(ValueError, match="snapshot"):
         relay.check_final(tmp_path, events, cfg, "wrong")
@@ -149,6 +156,22 @@ def test_relay_order_uses_validation_winner_and_stops(tmp_path, monkeypatch):
     cfg = tmp_path / "configs"
     cfg.mkdir()
     (cfg / "pretrain_main.yaml").write_text("{}")
+    for name, batch, accum, epochs, interval in (
+        ("sft_general", 8, 8, 2, 1000),
+        ("sft_embodied", 8, 4, 2, 400),
+        ("dpo_embodied", 2, 8, 1, 100),
+    ):
+        dump(
+            cfg / f"{name}.yaml",
+            {
+                "batch_size": batch,
+                "grad_accum": accum,
+                "epochs": epochs,
+                "eval_every": interval,
+                "lr": 0.00002,
+                "lora_lr": 0.0001,
+            },
+        )
     commands, notes = [], []
 
     class MockController:
@@ -178,6 +201,23 @@ def test_relay_order_uses_validation_winner_and_stops(tmp_path, monkeypatch):
         "Preference pairs",
         "Embodied-DPO",
     ]
+    for position, expected in (
+        (1, (8, 8, 2, 1000)),
+        (2, (8, 4, 2, 400)),
+        (3, (8, 4, 2, 400)),
+        (7, (2, 8, 1, 100)),
+    ):
+        args = commands[position][1]
+        assert float(args[args.index("--lr") + 1]) == (
+            0.0001 if position == 3 else 0.00002
+        )
+        assert (
+            tuple(
+                args[args.index(flag) + 1]
+                for flag in ("--batch-size", "--grad-accum", "--epochs", "--eval-every")
+            )
+            == expected
+        )
     for _, args in commands[-2:]:
         assert (
             args[args.index("--checkpoint") + 1]

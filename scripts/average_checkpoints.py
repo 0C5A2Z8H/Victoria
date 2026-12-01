@@ -7,13 +7,37 @@ from pathlib import Path
 import torch
 
 from src.data.pretrain_dataset import Shards
-from src.eval.validation import validation_metrics
+from src.eval.validation import validation_batch_size, validation_metrics
 from src.model.gpt import GPTConfig, GPTForCausalLM
 from src.training.posttrain import autocast, digest, save_pt
 
 
+def soup_inputs(directory):
+    """The final optimizer update is also saved under the name soup-05."""
+    final = directory / "final.pt"
+    alias = directory / "soup-05.pt"
+    if not alias.samefile(final):
+        # An archive or a copy can preserve the checkpoint but lose the hard link.
+        left = torch.load(alias, mmap=True, weights_only=True, map_location="cpu")
+        right = torch.load(final, mmap=True, weights_only=True, map_location="cpu")
+        a, b = left.pop("model"), right.pop("model")
+        if (
+            left != right
+            or a.keys() != b.keys()
+            or any(a[k].dtype != b[k].dtype or not torch.equal(a[k], b[k]) for k in a)
+        ):
+            raise ValueError(
+                "soup-05.pt and final.pt must represent the same checkpoint"
+            )
+    paths = [directory / f"soup-{i:02}.pt" for i in range(1, 5)] + [final]
+    files = [path.stat() for path in paths]
+    if len({(f.st_dev, f.st_ino) for f in files}) != len(paths):
+        raise ValueError("Soup needs five distinct snapshots")
+    return paths
+
+
 def grid(size):
-    # Search increasing allocations to the final checkpoint, including both endpoints.
+    # Increase the final update’s share from uniform to the final checkpoint alone.
     for final_share in (1 / size, 0.4, 0.6, 0.8, 1.0):
         yield [(1 - final_share) / (size - 1)] * (size - 1) + [final_share]
 
@@ -42,7 +66,7 @@ def soup(paths, out, signature, evaluate, report):
     records = []
     best = float("inf")
     best_path = out / "final_soup_weighted.pt"
-    # Average the first five once. Every grid point is then a linear blend with final.
+    # Average the first four once. Every grid point is then a linear blend with final.
     other = {}
     for key, tensor in template.items():
         if cfg["tie_embeddings"] and key == "head.weight":
@@ -106,6 +130,9 @@ def main(argv=None):
     p.add_argument("--tokenizer", type=Path, default=Path("checkpoints/tokenizer"))
     p.add_argument("--data-root", type=Path, default=Path("data/processed"))
     p.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    p.add_argument(
+        "--batch-size", type=int, help="Override validation sequences per batch"
+    )
     args = p.parse_args(argv)
     signature = digest(args.tokenizer / "tokenizer.json")
     splits = [Shards(args.data_root / f"val_{lang}") for lang in ("en", "zh")]
@@ -123,13 +150,15 @@ def main(argv=None):
                     split.parts,
                     sum(s["bytes"] for s in split.manifest["shards"]),
                     args.device,
+                    batch_size=validation_batch_size(
+                        args.device, model.config.max_seq_len, args.batch_size
+                    ),
                 )["bpb"]
                 for split in splits
             ]
 
-    paths = [args.snapshots / f"soup-{i:02}.pt" for i in range(1, 6)]
     soup(
-        [*paths, args.snapshots / "final.pt"],
+        soup_inputs(args.snapshots),
         args.output_dir,
         signature,
         evaluate,

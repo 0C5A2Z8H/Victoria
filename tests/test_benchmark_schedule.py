@@ -55,3 +55,50 @@ def test_bpb_counts_every_document_byte_with_native_tokenizer(tmp_path):
     )
     assert result["value"] == pytest.approx(5 / total / math.log(2))
     assert result["bytes"] == total and result["documents"] == 2
+
+
+@pytest.mark.parametrize(
+    ("flags", "expected"),
+    [
+        ([], "1"),
+        (["--device", "cuda"], "auto"),
+        (["--batch-size", "auto"], "auto"),
+        (["--device", "cuda", "--batch-size", "3"], "3"),
+    ],
+)
+def test_harness_batch_size(flags, expected):
+    from scripts.run_all_benchmarks import parse_args
+
+    assert parse_args(flags).batch_size == expected
+
+
+@pytest.mark.parametrize("value", ["0", "-3", "1.5", "bad"])
+def test_harness_rejects_invalid_batch_size(value):
+    from scripts.run_all_benchmarks import parse_args
+
+    with pytest.raises(SystemExit):
+        parse_args(["--batch-size", value])
+
+
+def test_auto_reuses_max_context_probe_and_preserves_length_specific_probes(
+    monkeypatch,
+):
+    from lm_eval.models.huggingface import HFLM
+
+    from scripts.run_all_benchmarks import load_lm, parse_args
+
+    calls = []
+
+    def probe(self, requests=None, pos=0):
+        calls.append((requests, pos))
+        return 8 if requests is None else 16
+
+    monkeypatch.setattr(HFLM, "__init__", lambda self, **kwargs: None)
+    monkeypatch.setattr(HFLM, "_detect_batch_size", probe)
+    args = parse_args(["--device", "cuda"])
+    for _ in range(2):
+        lm = load_lm("gpt2-medium", "unused", args, "unused")
+        for _ in range(3):
+            assert lm._detect_batch_size() == 8
+        assert lm._detect_batch_size(["a", "b"], 1) == 16
+    assert calls == [(None, 0), (["a", "b"], 1)] * 2

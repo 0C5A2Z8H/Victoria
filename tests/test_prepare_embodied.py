@@ -125,3 +125,24 @@ def test_delayed_close_preserves_final_facts_but_violates_request():
     assert score(
         row["scene"], json.dumps(dict(ref, plan=alternative)), ref, row["goal_state"]
     )["executable"]
+
+
+def test_shared_prompt_and_training_paraphrases():
+    from src.data.prepare_embodied import (
+        PHRASES,
+        TRAIN_PHRASES,
+        format_embodied_messages,
+    )
+    from src.inference.chat_cli import embodied_prompt
+    from src.inference.generate import chat_prompt
+
+    for key, variants in TRAIN_PHRASES.items():
+        for lang in (0, 1):
+            forms = {v[lang] for v in variants}
+            assert 4 <= len(forms) <= 5
+            assert forms.isdisjoint(v[lang] for v in PHRASES[key][1:])
+    for row in generate_split("train", 12, seed=15):
+        scene, instruction = row["scene"], row["instruction"]
+        messages = format_embodied_messages(scene, instruction)
+        assert messages == row["messages"][:-1]
+        assert embodied_prompt(instruction, scene) == chat_prompt(messages)

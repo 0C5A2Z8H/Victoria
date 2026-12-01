@@ -75,7 +75,7 @@ nice -n 10 pytest -q
 ruff check .
 ```
 
-`scripts.average_checkpoints` 在 CPU 上做权重平均。训练入口为 `src.training.trainer_sft --mode full|lora` 和 `src.training.trainer_dpo`，偏好对由 `src.data.prepare_dpo` 从胜出模型的四次采样中筛选。训练器支持 `--resume`，LoRA 目录包含 `adapter.pt` 和已合并的 `final.pt`。
+`scripts.average_checkpoints` 在 CPU 上做权重平均。训练入口为 `src.training.trainer_sft --mode full|lora` 和 `src.training.trainer_dpo`，偏好对由 `src.data.prepare_dpo` 从胜出模型每题首轮的四个候选中筛选。首轮少于 2,000 对时，对首轮全对的题目以温度 1.0 补采。训练器支持 `--resume`，LoRA 目录包含 `adapter.pt` 和已合并的 `final.pt`。
 
 ### 12 月 6 日交接
 
@@ -88,7 +88,7 @@ tmux new-session -d -s hw3-posttrain -c "$PWD" bash -lc 'source /data/miniconda3
 DPO 完成、人工检视通过后，用以下命令启动 Phase 6。调度器在离线模式下读取 `data/raw/hf-eval-cache`，每个实测单元格原子落盘。完整矩阵有 168 格。五个本地模型各评测 500 条具身测试样本。
 
 ```bash
-tmux new-session -d -s hw3-eval -c "$PWD" bash -lc 'source /data/miniconda3/etc/profile.d/conda.sh && conda activate llm-scratch && exec env CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 RAYON_NUM_THREADS=4 nice -n 10 python -u -m scripts.run_all_benchmarks --device cuda'
+tmux new-session -d -s hw3-eval -c "$PWD" bash -lc 'source /data/miniconda3/etc/profile.d/conda.sh && conda activate llm-scratch && exec env CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 RAYON_NUM_THREADS=4 nice -n 10 python -u -m scripts.run_all_benchmarks --device cuda --batch-size auto'
 ```
 
 ### 推理、报告与本地导出

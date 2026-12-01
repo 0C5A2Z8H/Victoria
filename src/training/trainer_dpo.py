@@ -65,8 +65,8 @@ def read_split(path, tok, max_length):
 def objective(args, model, tok, splits, identity):
     def logps(split, indices):
         rows = [splits[split][i][side] for side in (0, 1) for i in indices]
-        ids, labels, mask = batch_tensors(rows, tok.pad_token_id, args.device)
-        hidden, _ = model.hidden_states(ids[:, :-1], attention_mask=mask[:, :-1])
+        ids, labels = batch_tensors(rows, tok.pad_token_id, args.device)
+        hidden, _ = model.hidden_states(ids[:, :-1])
         # Evaluate the vocabulary projection in fused/chunked form per completion.
         sums = torch.stack(
             [

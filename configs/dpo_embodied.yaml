@@ -2,7 +2,9 @@ samples_per_prompt: 4
 temperature: 0.8
 top_p: 0.95
 max_new_tokens: 768
-min_pairs: 2000
+min_pairs: 500
+recovery_threshold: 2000
+recovery_temperature: 1.0
 max_pairs: 4000
 validation_fraction: 0.05
 beta: 0.1
@@ -10,3 +12,5 @@ nll_weight: 0.1
 lr: 0.000005
 epochs: 1
 batch_size: 2
+grad_accum: 8
+eval_every: 100

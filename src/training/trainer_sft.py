@@ -22,8 +22,8 @@ def read_split(path, tokenizer, max_length):
 def objective(args, model, tok, splits, identity):
     def loss(split, indices):
         rows = [splits[split][i] for i in indices]
-        ids, labels, mask = batch_tensors(rows, tok.pad_token_id, args.device)
-        hidden, _ = model.hidden_states(ids[:, :-1], attention_mask=mask[:, :-1])
+        ids, labels = batch_tensors(rows, tok.pad_token_id, args.device)
+        hidden, _ = model.hidden_states(ids[:, :-1])
         targets = labels[:, 1:]
         count = (targets != -100).sum().item()
         return head_loss(model.head.weight, hidden, targets) / count, count, {}

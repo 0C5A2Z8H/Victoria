@@ -5,23 +5,13 @@ import json
 import sys
 from pathlib import Path
 
+from src.data.embodied_prompt import format_embodied_messages
 from src.data.embodied_sim import execute
 from src.inference.generate import chat_prompt, load_model, load_tokenizer, stream_text
 
 
 def embodied_prompt(instruction, scene):
-    return chat_prompt(
-        [
-            {
-                "role": "system",
-                "content": 'Plan household actions. Return JSON {"feasible":true,"goal":"...","plan":[{"step":1,"action":"...","target":"..."}]} or {"feasible":false,"reason":"...","plan":[]}. Use scene object names.',
-            },
-            {
-                "role": "user",
-                "content": json.dumps(scene, ensure_ascii=False) + "\n" + instruction,
-            },
-        ]
-    )
+    return chat_prompt(format_embodied_messages(scene, instruction))
 
 
 def plan_trace(text, scene, partial=False):

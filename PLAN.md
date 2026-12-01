@@ -16,7 +16,7 @@
 
 - 本轮主预训练期间仅执行 CPU 数据准备、离线预热和微型模型验收。命令显式屏蔽 GPU，重任务使用 nice 10，下载及处理最多 12 个 worker。逐包抽查最后五个完整训练步，目标 19,500 tokens/s，熔断线 16,000。
 - Stage 1 固定 SmolTalk / Magpie-Qwen2-Pro / BELLE 的 revision 和源文件摘要。训练各取 110,000 / 81,000 / 9,000 条，独立验证集各取 1,100 / 810 / 90 条。Stage 2 使用 22,000 条具身训练和 5,500 条通用回放，验证与测试各 500 条，独立 DPO 池 4,000 条。具身四个分区各含 14% 不可行任务，房间布局、物体组合和自然语言模板按分区保留。
-- Snapshot Averaging 在 CPU 上混合浮点权重，按双语验证 BPB 等权平均择优。Stage 2 Full 和 LoRA 共用 Chat-SFT 起点；在平衡的 500 条验证样本上按可执行率、拒答正确率、Step F1、JSON 合法率依次择优，完全同分取 Full。胜出模型按题生成 4 个候选，DPO 使用缓存的 reference logps、β=0.1 和 chosen NLL 权重 0.1。
+- Snapshot Averaging 在 CPU 上混合 soup-01 至 soup-04 与 final 五份权重，比较等权与网格加权候选，按英中验证 BPB 的算术平均择优。Stage 2 Full 和 LoRA 共用 Chat-SFT 起点；在平衡的 500 条验证样本上按可执行率、拒答正确率、Step F1、JSON 合法率依次择优，完全同分取 Full。胜出模型按题生成 4 个候选，DPO 使用缓存的 reference logps、β=0.1 和 chosen NLL 权重 0.1。
 - 通用轨迹按实际快照 2.5B / 5B / 7.5B / Final / Final-Soup 汇报。全部列名展开后为 **14 模型 × 12 项 = 168 格**，含 2 项跨词表 BPB、10 项 lm-eval。所有模型使用同一批解码的 EN / ZH 验证文档，BPB 分母为原 UTF-8 字节数。五个本地模型另做 500 题具身测试。
 - 接力启动须经人工确认，PID 退出后核验末步事件、验证与快照。DPO 验收后控制器停止，人工检视进度报告后单独启动离线评测。正式推理、评测、导出的数值和发布目录随真实模型生成。
 
@@ -223,9 +223,9 @@ docker start agv-vllm-embed agv-vllm-rerank agv-vllm-llm
 
 ### 6.3 Stage 3：具身规划轻量 DPO 对齐（仅需 ~1–2 小时，锦上添花）
 - **原理与构造（全自动零人工标注）**：
-  - 使用 Stage 2 最优 SFT 模型在训练集子集（~4,000 条指令）上以 `temperature=0.8` 采样生成多条候选规划；
-  - 通过上述**确定性状态机模拟器**自动判分，筛选出真实 `(prompt, chosen=状态机验证通过的标准合法规划, rejected=模型采样出的 JSON 破损/违反物理前置条件/幻觉物体规划)` 偏好对（约 2,000–4,000 对）；
-  - 使用原生手写 **DPO Loss**（`src/training/trainer_dpo.py`，`beta=0.1`，LR `5e-6`，1–2 epochs，可采用 LoRA 节省参考模型显存或直接全参 + 缓存 reference logprobs）完成偏好优化。
+  - 使用 Stage 2 最优 SFT 模型在独立的 4,000 条指令池上按题以 `temperature=0.8` 采样 4 条候选。首轮不足 2,000 对时，对全部答对的题目以 `temperature=1.0` 补采。
+  - 通过上述**确定性状态机模拟器**自动判分，筛选出真实 `(prompt, chosen=状态机验证通过的标准合法规划, rejected=模型采样出的 JSON 破损/违反物理前置条件/幻觉物体规划)` 偏好对（验收范围为 500–4,000 对）；
+  - 使用原生手写 **DPO Loss**（`src/training/trainer_dpo.py`，`beta=0.1`，LR `5e-6`，1 epoch，全参更新并缓存 reference logprobs）完成偏好优化。
 - **收益**：进一步显著提升 JSON 合法率、物理前置条件通过率与不可行任务拒答准确率，同时让项目工程完整覆盖 **Pretrain → SFT → LoRA 对比 → DPO** 现代 LLM 全流程。
 
 ---
