@@ -250,3 +250,18 @@ def test_relay_order_uses_validation_winner_and_stops(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="count mismatch"):
         relay.run(MockController(), None)
     assert len(commands) == 8
+
+
+def test_wait_pid_fallback_without_pidfd_open(monkeypatch):
+    import os
+    import subprocess
+    import sys
+
+    if hasattr(os, "pidfd_open"):
+        monkeypatch.delattr(os, "pidfd_open")
+    proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(0.15)"])
+    try:
+        relay.wait_pid(proc.pid, poll_seconds=0.05)
+    finally:
+        proc.wait()
+    assert proc.returncode == 0

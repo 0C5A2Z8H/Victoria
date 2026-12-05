@@ -50,21 +50,43 @@ def fingerprint(path):
     return file_digest(path, st.st_dev, st.st_ino, st.st_size, st.st_ctime_ns)
 
 
-def wait_pid(pid):
+def pid_alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    stat = Path(f"/proc/{pid}/stat")
+    if stat.is_file():
+        try:
+            body = stat.read_text()
+            if body[body.rfind(")") + 2 : body.rfind(")") + 3] == "Z":
+                return False
+        except OSError:
+            return False
+    return True
+
+
+def wait_pid(pid, poll_seconds=5.0):
     if pid is None:
         return
     if pid < 1:
         raise ValueError("Expected a positive pretraining PID")
-    try:
-        fd = os.pidfd_open(pid)
-    except ProcessLookupError:
+    if hasattr(os, "pidfd_open"):
+        try:
+            fd = os.pidfd_open(pid)
+        except ProcessLookupError:
+            return
+        try:
+            polls = select.poll()
+            polls.register(fd, select.POLLIN)
+            polls.poll()
+        finally:
+            os.close(fd)
         return
-    try:
-        polls = select.poll()
-        polls.register(fd, select.POLLIN)
-        polls.poll()
-    finally:
-        os.close(fd)
+    while pid_alive(pid):
+        time.sleep(poll_seconds)
 
 
 def check_final(snapshots, events, cfg, signature):
