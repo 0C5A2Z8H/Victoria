@@ -16,3 +16,8 @@ epochs: 2
 eval_every: 400
 lr: 0.00001
 lora_lr: 0.0001
+weight_decay: 0.01
+neftune_alpha: 5.0
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.05

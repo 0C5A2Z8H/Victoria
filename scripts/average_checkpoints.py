@@ -37,9 +37,37 @@ def soup_inputs(directory):
 
 
 def grid(size):
-    # Increase the final update’s share from uniform to the final checkpoint alone.
-    for final_share in (1 / size, 0.4, 0.6, 0.8, 1.0):
+    """Evaluate uniform, tail-focused, recency-weighted and final-only combinations."""
+    yield [1 / size] * size
+    if size == 5:
+        yield [0.0, 0.0, 0.0, 0.5, 0.5]
+        yield [0.0, 0.0, 1 / 3, 1 / 3, 1 / 3]
+        yield [0.05, 0.1, 0.15, 0.3, 0.4]
+        yield [0.1, 0.1, 0.1, 0.1, 0.6]
+        yield [0.05, 0.05, 0.05, 0.05, 0.8]
+        yield [0.0, 0.0, 0.0, 0.0, 1.0]
+        return
+    for final_share in (0.4, 0.6, 0.8, 1.0):
         yield [(1 - final_share) / (size - 1)] * (size - 1) + [final_share]
+
+
+def blend(states, weights, tie_embeddings):
+    template = states[-1]["model"]
+    active = [(state["model"], w) for state, w in zip(states, weights, strict=True) if w]
+    sd = {}
+    for key, tensor in template.items():
+        if tie_embeddings and key == "head.weight":
+            continue
+        if not tensor.is_floating_point():
+            sd[key] = tensor
+            continue
+        acc = torch.zeros_like(tensor, dtype=torch.float32)
+        for source, weight in active:
+            acc.add_(source[key].float(), alpha=weight)
+        sd[key] = acc
+    if tie_embeddings:
+        sd["head.weight"] = sd["embed.weight"]
+    return sd
 
 
 def soup(paths, out, signature, evaluate, report):
@@ -62,33 +90,17 @@ def soup(paths, out, signature, evaluate, report):
             sd["embed.weight"], sd["head.weight"]
         ):
             raise ValueError(f"Tied embeddings differ: {path}")
+    for key, tensor in template.items():
+        if not tensor.is_floating_point() and any(
+            not torch.equal(s["model"][key], tensor) for s in states[:-1]
+        ):
+            raise ValueError(f"Non-floating buffers differ: {key}")
     out.mkdir(parents=True, exist_ok=True)
     records = []
     best = float("inf")
     best_path = out / "final_soup_weighted.pt"
-    # Average the first four once. Every grid point is then a linear blend with final.
-    other = {}
-    for key, tensor in template.items():
-        if cfg["tie_embeddings"] and key == "head.weight":
-            continue
-        if not tensor.is_floating_point():
-            if any(not torch.equal(s["model"][key], tensor) for s in states[:-1]):
-                raise ValueError(f"Non-floating buffers differ: {key}")
-            other[key] = tensor
-            continue
-        acc = torch.zeros_like(tensor, dtype=torch.float32)
-        for state in states[:-1]:
-            acc.add_(state["model"][key])
-        other[key] = acc.div_(len(states) - 1)
     for i, weights in enumerate(grid(len(states))):
-        sd = {
-            k: torch.lerp(t, template[k].float(), weights[-1])
-            if t.is_floating_point()
-            else t
-            for k, t in other.items()
-        }
-        if cfg["tie_embeddings"]:
-            sd["head.weight"] = sd["embed.weight"]
+        sd = blend(states, weights, cfg["tie_embeddings"])
         candidate = {
             k: base[k]
             for k in ("model_config", "inventory", "steps", "tokens_seen")

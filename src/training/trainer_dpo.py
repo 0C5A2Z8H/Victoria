@@ -128,7 +128,12 @@ def main(argv=None):
         (Path(__file__).resolve().parents[2] / "configs/dpo_embodied.yaml").read_text()
     )
     p.set_defaults(
-        mode="dpo", lr=cfg["lr"], epochs=cfg["epochs"], batch_size=cfg["batch_size"]
+        mode="dpo",
+        lr=cfg["lr"],
+        epochs=cfg["epochs"],
+        batch_size=cfg["batch_size"],
+        weight_decay=cfg.get("weight_decay", 0.0),
+        neftune_alpha=cfg.get("neftune_alpha", 0.0),
     )
     p.add_argument("--beta", type=float, default=cfg["beta"])
     p.add_argument("--nll-weight", type=float, default=cfg["nll_weight"])

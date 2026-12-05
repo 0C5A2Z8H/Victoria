@@ -72,25 +72,34 @@ def sample_group(model, tok, prompt, cfg, seed):
 def select_pair(row, candidates, fits):
     ref = row["reference"]
 
-    def passes(text):
-        s = score(row["scene"], text, ref, row["goal_state"])
-        return s["executable"] if ref["feasible"] else s["refusal_correct"]
+    def passed(metrics):
+        return metrics["executable"] if ref["feasible"] else metrics["refusal_correct"]
 
     good, bad = [], []
     for candidate in candidates:
-        (good if passes(candidate) else bad).append(candidate)
+        metrics = score(row["scene"], candidate, ref, row["goal_state"])
+        (good if passed(metrics) else bad).append((candidate, metrics))
     if not bad:
         return None, "all_correct"
     source = "on_policy" if good else "reference_fallback"
     if not good:
-        good = [json.dumps(ref, ensure_ascii=False, separators=(",", ":"))]
-        if not passes(good[0]):
+        ref_text = json.dumps(ref, ensure_ascii=False, separators=(",", ":"))
+        ref_metrics = score(row["scene"], ref_text, ref, row["goal_state"])
+        if not passed(ref_metrics):
             raise ValueError("Reference failed embodied scoring")
+        good = [(ref_text, ref_metrics)]
     prompt = row["messages"]
     if prompt[-1]["role"] == "assistant":
         prompt = prompt[:-1]
-    chosen = next((text for text in good if fits(prompt, text)), None)
-    rejected = next((text for text in bad if text.strip() and fits(prompt, text)), None)
+    # Prefer concise, high-F1 valid plans and valid-JSON physical/semantic hard negatives.
+    good.sort(key=lambda item: (-item[1]["step_f1"], len(item[0])))
+    bad.sort(
+        key=lambda item: (not item[1]["json_valid"], -item[1]["step_f1"], len(item[0]))
+    )
+    chosen = next((text for text, _ in good if fits(prompt, text)), None)
+    rejected = next(
+        (text for text, _ in bad if text.strip() and fits(prompt, text)), None
+    )
     if chosen is None or rejected is None:
         return None, "empty_or_overlength"
     return {

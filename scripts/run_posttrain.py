@@ -154,10 +154,14 @@ def check_training(directory, mode):
         0 <= row["val_accuracy"] <= 1 and math.isfinite(row["val_reward_margin"])
     ):
         raise ValueError("Invalid DPO validation")
-    return {
+    summary = {
         k: row[k]
         for k in ("step", "loss", "val_loss", "trainable_fraction", "peak_memory_bytes")
     }
+    for key in ("best_step", "best_val_loss"):
+        if key in row:
+            summary[key] = row[key]
+    return summary
 
 
 def check_soup():
@@ -331,7 +335,15 @@ def run(pipe, pid):
             "--eval-every",
             cfg["eval_every"],
         ]
-        files = [directory / "final.pt", directory / "metrics.jsonl"]
+        if "weight_decay" in cfg:
+            args.extend(["--weight-decay", cfg["weight_decay"]])
+        if "neftune_alpha" in cfg:
+            args.extend(["--neftune-alpha", cfg["neftune_alpha"]])
+        files = [
+            directory / "final.pt",
+            directory / "best.pt",
+            directory / "metrics.jsonl",
+        ]
         if mode == "dpo":
             files.append(directory / "reference.pt")
             module = "src.training.trainer_dpo"
@@ -339,6 +351,13 @@ def run(pipe, pid):
             module = "src.training.trainer_sft"
             args.extend(["--mode", mode])
         if mode == "lora":
+            for key, flag in (
+                ("lora_r", "--lora-r"),
+                ("lora_alpha", "--lora-alpha"),
+                ("lora_dropout", "--lora-dropout"),
+            ):
+                if key in cfg:
+                    args.extend([flag, cfg[key]])
             files.append(directory / "adapter.pt")
         inputs = [
             TOKENIZER,
