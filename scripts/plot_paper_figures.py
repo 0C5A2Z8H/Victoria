@@ -204,12 +204,12 @@ def make_fig1() -> None:
     # --- Panel (a) Left: Modern-GPT 594M Architecture Schematic ---
     ax_l = fig.add_subplot(gs[:, 0])
     ax_l.set_xlim(0, 1)
-    ax_l.set_ylim(-0.045, 1.0)
+    ax_l.set_ylim(-0.06, 1.00)
     ax_l.axis("off")
 
     ax_l.text(
         0.50,
-        0.98,
+        0.99,
         "(a) Victoria-594M 核心层架构 (30 层)",
         ha="center",
         va="top",
@@ -217,18 +217,18 @@ def make_fig1() -> None:
         fontweight="bold",
     )
 
-    # Top: SwiGLU + Output
-    draw_rbox(ax_l, 0.14, 0.835, 0.72, 0.082, "SwiGLU FFN  (d_ff = 3584)  +  残差连接", fc=C_GREEN_LIGHT, ec=C_GREEN_DARK, lw=1.0, fontsize=7.6, bold=True)
-    draw_rbox(ax_l, 0.18, 0.725, 0.64, 0.060, "Pre-RMSNorm  +  W_o 输出投影", fc="#F7F8FA", ec="#555A64", lw=0.9, fontsize=7.5)
-    draw_rbox(ax_l, 0.34, 0.618, 0.32, 0.058, "Concat (20 头)", fc=C_CREAM, ec=C_CREAM_DARK, lw=0.95, fontsize=7.8, bold=True)
+    # Top: SwiGLU + Output + Concat with clean uniform 0.046 gaps
+    draw_rbox(ax_l, 0.14, 0.850, 0.72, 0.068, "SwiGLU FFN  (d_ff = 3584)  +  残差连接", fc=C_GREEN_LIGHT, ec=C_GREEN_DARK, lw=1.0, fontsize=7.6, bold=True, pad=0.010)
+    draw_rbox(ax_l, 0.18, 0.728, 0.64, 0.052, "Pre-RMSNorm  +  W_o 输出投影", fc="#F7F8FA", ec="#555A64", lw=0.9, fontsize=7.5, pad=0.010)
+    draw_rbox(ax_l, 0.34, 0.606, 0.32, 0.052, "Concat (20 头)", fc=C_CREAM, ec=C_CREAM_DARK, lw=0.95, fontsize=7.7, bold=True, pad=0.010)
 
     # Stacked SDPA box with subtle depth layers
     for dx, dy in [(0.024, 0.018), (0.012, 0.009)]:
         ax_l.add_patch(
             FancyBboxPatch(
-                (0.06 + dx, 0.455 + dy),
+                (0.06 + dx, 0.435 + dy),
                 0.88,
-                0.090,
+                0.082,
                 boxstyle="round,pad=0.01,rounding_size=0.02",
                 fc=C_LAV_LIGHT,
                 ec=C_LAV_DARK,
@@ -240,58 +240,60 @@ def make_fig1() -> None:
     draw_rbox(
         ax_l,
         0.06,
-        0.455,
+        0.435,
         0.88,
-        0.090,
+        0.082,
         "分组查询缩放点积注意力  GQA-SDPA (20:4)",
         fc=C_LAV,
         ec=C_LAV_DARK,
         lw=1.05,
         fontsize=8.0,
         bold=True,
+        pad=0.010,
         zorder=3,
     )
 
     # Circular operator pills (QK-Norm + RoPE on Q/K, KV-Cache on V)
     circles = [
-        (0.18, 0.352, "QK-Norm\n+RoPE", C_ROSE, C_ROSE_DARK),
-        (0.50, 0.352, "QK-Norm\n+RoPE", C_BLUE_LIGHT, C_BLUE_DARK),
-        (0.82, 0.352, "GQA\nKV共享", C_GREEN_LIGHT, C_GREEN_DARK),
+        (0.18, 0.326, "QK-Norm\n+RoPE", C_ROSE, C_ROSE_DARK),
+        (0.50, 0.326, "QK-Norm\n+RoPE", C_BLUE_LIGHT, C_BLUE_DARK),
+        (0.82, 0.326, "GQA\nKV共享", C_GREEN_LIGHT, C_GREEN_DARK),
     ]
     for cx, cy, txt, fc, ec in circles:
         for dx, dy in [(0.014, 0.008), (0.007, 0.004)]:
-            ax_l.add_patch(mpatches.Ellipse((cx + dx, cy + dy), 0.21, 0.092, fc=fc, ec=ec, lw=0.6, alpha=0.45, zorder=2))
-        ax_l.add_patch(mpatches.Ellipse((cx, cy), 0.21, 0.092, fc=fc, ec=ec, lw=1.0, zorder=3))
+            ax_l.add_patch(mpatches.Ellipse((cx + dx, cy + dy), 0.21, 0.088, fc=fc, ec=ec, lw=0.6, alpha=0.45, zorder=2))
+        ax_l.add_patch(mpatches.Ellipse((cx, cy), 0.21, 0.088, fc=fc, ec=ec, lw=1.0, zorder=3))
         ax_l.text(cx, cy, txt, ha="center", va="center", fontsize=6.7, fontweight="bold", zorder=4, linespacing=1.05)
 
     # Bottom: Q/K/V trapezoids
-    draw_trapezoid(ax_l, 0.18, 0.148, 0.23, 0.135, 0.098, "$W_q$", "Query (20头)")
-    draw_trapezoid(ax_l, 0.50, 0.148, 0.23, 0.135, 0.098, "$W_k$", "Key (4头)")
-    draw_trapezoid(ax_l, 0.82, 0.148, 0.23, 0.135, 0.098, "$W_v$", "Value (4头)")
+    draw_trapezoid(ax_l, 0.18, 0.135, 0.23, 0.135, 0.092, "$W_q$", "Query (20头)")
+    draw_trapezoid(ax_l, 0.50, 0.135, 0.23, 0.135, 0.092, "$W_k$", "Key (4头)")
+    draw_trapezoid(ax_l, 0.82, 0.135, 0.23, 0.135, 0.092, "$W_v$", "Value (4头)")
 
-    # Bottom input pill (generous clearance below Query/Key/Value sublabels)
+    # Bottom input pill
     draw_rbox(
         ax_l,
         0.04,
-        -0.025,
+        -0.040,
         0.92,
-        0.058,
+        0.052,
         "Pre-RMSNorm  ←  Tied Embedding (V = 49,152, d = 1280)",
         fc=C_PEACH_LIGHT,
         ec=C_PEACH_DARK,
         lw=0.9,
         fontsize=6.8,
         bold=True,
+        pad=0.010,
     )
 
-    # Arrows
+    # Crisp non-overlapping arrows strictly between outer borders
     for cx in (0.18, 0.50, 0.82):
-        draw_arrow(ax_l, cx, 0.246, cx, 0.303)
-        draw_arrow(ax_l, cx, 0.400, cx, 0.450)
-    draw_arrow(ax_l, 0.50, 0.555, 0.50, 0.610)
-    draw_arrow(ax_l, 0.50, 0.684, 0.50, 0.718)
-    draw_arrow(ax_l, 0.50, 0.793, 0.50, 0.828)
-    ax_l.text(0.02, 0.648, "关键改进:\n• RoPE θ=100k\n• FP8 + Liger", fontsize=6.8, color="#444850", va="center")
+        draw_arrow(ax_l, cx, 0.229, cx, 0.278)
+        draw_arrow(ax_l, cx, 0.372, cx, 0.422)
+    draw_arrow(ax_l, 0.50, 0.547, 0.50, 0.594)
+    draw_arrow(ax_l, 0.50, 0.670, 0.50, 0.716)
+    draw_arrow(ax_l, 0.50, 0.792, 0.50, 0.838)
+    ax_l.text(0.02, 0.632, "关键改进:\n• RoPE θ=100k\n• FP8 + Liger", fontsize=6.8, color="#444850", va="center")
 
     # --- Panel (b) Middle: 2-row baseline-anchored delta bars (exact ga_fig1 layout!) ---
     ax_mt = fig.add_subplot(gs[0, 1])
