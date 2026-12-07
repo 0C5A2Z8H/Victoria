@@ -1,0 +1,19 @@
+{
+  "model": "Chat-SFT",
+  "task": "en_bpb",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "482deca9eb26d329bb4691dfc700467d503e87d89a4d2a9b66bb1c816c643162",
+    "en_bpb",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "58fd3c74dcaa0f5187fffec87ab20d37346eeb8bc0fb5954085ba7c4d7146f5b"
+  ],
+  "value": 0.8889262739808423,
+  "total_nll": 27222403.08505249,
+  "bytes": 44180971,
+  "documents": 9552
+}

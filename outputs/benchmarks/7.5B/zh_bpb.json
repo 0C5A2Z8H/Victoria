@@ -1,0 +1,19 @@
+{
+  "model": "7.5B",
+  "task": "zh_bpb",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "f15c0fb482a48cdc6e15eb952b0ee2c72eed816dd8135cbaf045ddaf83d6f26c",
+    "zh_bpb",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "f6b506ed7d97e5dc8739eb6c894bddb4fb3adbd07fe90b61fa8f52e6066937e4"
+  ],
+  "value": 1.053266497663966,
+  "total_nll": 30754469.734375,
+  "bytes": 42125446,
+  "documents": 8137
+}

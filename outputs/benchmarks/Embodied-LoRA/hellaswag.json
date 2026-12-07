@@ -1,0 +1,34 @@
+{
+  "model": "Embodied-LoRA",
+  "task": "hellaswag",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "cdf8b310dfb0d8db6b6e5e4fe13e5b4ac492228c53d36d09edb7beaca6fa9d3b",
+    "hellaswag",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "218ec52e09a7e7462a5400043bb9a69a41d06b76"
+  ],
+  "value": 0.4016132244572794,
+  "n_samples": {
+    "hellaswag": {
+      "original": 10042,
+      "effective": 10042
+    }
+  },
+  "results": {
+    "hellaswag": {
+      "name": "hellaswag",
+      "alias": "hellaswag",
+      "sample_len": 10042,
+      "acc,none": 0.34007169886476796,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.4016132244572794,
+      "acc_norm_stderr,none": "N/A"
+    }
+  },
+  "groups": {}
+}

@@ -1,0 +1,286 @@
+{
+  "signature": [
+    "24adc261fac5d3f9d6e1715761f7c4dd274858c78bcee7ed111b323a41514850",
+    "ea29a4621e1992f0f12fac3c15968c1fe88bc7a14269b8fb0ea1780d0ff35a9a",
+    "cd90c9c15dcc511e5a8bcba2cfd769e03ce7578e6314d0bce56859e20ca53022",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "dbb0d8e031d0b63918ba7c61b1bb0127f2bf234a91e37df2df662c5e62ad19d1",
+    "cuda"
+  ],
+  "count": 500,
+  "metrics": {
+    "json_valid": 0.0,
+    "executable": 0.0,
+    "step_f1": 0.0,
+    "refusal_correct": 0.0
+  },
+  "error_counts": {
+    "json_syntax": 500,
+    "invalid_schema": 0,
+    "hallucinated_object": 0,
+    "closed_container": 0,
+    "single_hand_conflict": 0,
+    "missing_precondition_or_tool": 0,
+    "infeasible_task_executed": 0,
+    "incorrect_refusal": 0,
+    "goal_not_met": 0,
+    "incorrect_action_order": 0
+  },
+  "cases": [
+    {
+      "language": "en",
+      "category": "json_syntax",
+      "id": "e2fad821620c7e20e2052d0a089512b8bc54ff3f28e712bccc8fcdd6b5b2b955",
+      "messages": [
+        {
+          "content": "Plan for a single-gripper robot. Return JSON with feasible, goal and plan. For an impossible task give a reason and empty plan. Skills: navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":\"mug\",\"location\":\"study\",\"objects\":{\"Alex\":{\"at\":\"living_room\",\"person\":true},\"bedroom\":{\"surface\":true},\"counter\":{\"at\":\"study\",\"surface\":true},\"kitchen\":{\"surface\":true},\"living_room\":{\"surface\":true},\"mug\":{\"portable\":true},\"paring_knife\":{\"at\":\"bedroom\",\"portable\":true,\"tool\":\"knife\"},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"speaker\":{\"at\":\"study\",\"on\":false,\"switchable\":true},\"study\":{\"surface\":true},\"trunk\":{\"at\":\"kitchen\",\"container\":true,\"open\":true},\"turnip\":{\"at\":\"trunk\",\"portable\":true,\"sliceable\":true}}}",
+          "role": "system"
+        },
+        {
+          "content": "Examine the condition of turnip, then I want speaker running.",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": "mug",
+        "location": "study",
+        "objects": {
+          "Alex": {
+            "at": "living_room",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "counter": {
+            "at": "study",
+            "surface": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "mug": {
+            "portable": true
+          },
+          "paring_knife": {
+            "at": "bedroom",
+            "portable": true,
+            "tool": "knife"
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "speaker": {
+            "at": "study",
+            "on": false,
+            "switchable": true
+          },
+          "study": {
+            "surface": true
+          },
+          "trunk": {
+            "at": "kitchen",
+            "container": true,
+            "open": true
+          },
+          "turnip": {
+            "at": "trunk",
+            "portable": true,
+            "sliceable": true
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "speaker": {
+            "on": true
+          },
+          "turnip": {
+            "inspected": true
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "inspect",
+            "target": "turnip"
+          },
+          {
+            "action": "toggle_on",
+            "target": "speaker"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "Examine the condition of turnip, then I want speaker running.",
+        "plan": [
+          {
+            "action": "navigate_to",
+            "step": 1,
+            "target": "kitchen"
+          },
+          {
+            "action": "inspect",
+            "step": 2,
+            "target": "turnip"
+          },
+          {
+            "action": "navigate_to",
+            "step": 3,
+            "target": "study"
+          },
+          {
+            "action": "toggle_on",
+            "step": 4,
+            "target": "speaker"
+          }
+        ]
+      },
+      "output": "Examine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker running.�assistant\nExamine the condition of turnip, then I want speaker",
+      "scores": {
+        "json_valid": false,
+        "executable": false,
+        "step_f1": 0.0,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "zh",
+      "category": "json_syntax",
+      "id": "111e28ef32f0823991b5cdc3feb8522bfa759ff2ac2601bbf378f586e3d7f84f",
+      "messages": [
+        {
+          "content": "请根据场景规划任务。机器人只有一只手。返回含 feasible、goal 和 plan 的 JSON，不可行时给出 reason 和空 plan。技能：navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":null,\"location\":\"living_room\",\"objects\":{\"Jia\":{\"at\":\"kitchen\",\"person\":true},\"bedroom\":{\"surface\":true},\"chef_knife\":{\"at\":\"living_room\",\"portable\":true,\"tool\":\"knife\"},\"counter\":{\"at\":\"study\",\"surface\":true},\"fan\":{\"at\":\"living_room\",\"on\":true,\"switchable\":true},\"kitchen\":{\"surface\":true},\"living_room\":{\"surface\":true},\"locker\":{\"at\":\"bedroom\",\"container\":true,\"open\":false},\"mug\":{\"at\":\"living_room\",\"portable\":true},\"pepper\":{\"at\":\"locker\",\"portable\":true,\"sliceable\":true},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"study\":{\"surface\":true}}}\n物体名称：{\"Jia\":\"小佳\",\"counter\":\"操作台\",\"fan\":\"电扇\",\"locker\":\"储物柜\",\"pepper\":\"甜椒\"}",
+          "role": "system"
+        },
+        {
+          "content": "我想要切成片的甜椒，然后我希望电扇停止运转。",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": null,
+        "location": "living_room",
+        "objects": {
+          "Jia": {
+            "at": "kitchen",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "chef_knife": {
+            "at": "living_room",
+            "portable": true,
+            "tool": "knife"
+          },
+          "counter": {
+            "at": "study",
+            "surface": true
+          },
+          "fan": {
+            "at": "living_room",
+            "on": true,
+            "switchable": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "locker": {
+            "at": "bedroom",
+            "container": true,
+            "open": false
+          },
+          "mug": {
+            "at": "living_room",
+            "portable": true
+          },
+          "pepper": {
+            "at": "locker",
+            "portable": true,
+            "sliceable": true
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "study": {
+            "surface": true
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "fan": {
+            "on": false
+          },
+          "pepper": {
+            "sliced": true
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "slice",
+            "target": "pepper"
+          },
+          {
+            "action": "toggle_off",
+            "target": "fan"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "我想要切成片的甜椒，然后我希望电扇停止运转。",
+        "plan": [
+          {
+            "action": "pick_up",
+            "step": 1,
+            "target": "chef_knife"
+          },
+          {
+            "action": "navigate_to",
+            "step": 2,
+            "target": "bedroom"
+          },
+          {
+            "action": "open",
+            "step": 3,
+            "target": "locker"
+          },
+          {
+            "action": "slice",
+            "step": 4,
+            "target": "pepper"
+          },
+          {
+            "action": "navigate_to",
+            "step": 5,
+            "target": "living_room"
+          },
+          {
+            "action": "toggle_off",
+            "step": 6,
+            "target": "fan"
+          }
+        ]
+      },
+      "output": "我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n我想要切成片的甜椒，然后我希望电扇停止运转。�assistant\n�assistant\n",
+      "scores": {
+        "json_valid": false,
+        "executable": false,
+        "step_f1": 0.0,
+        "refusal_correct": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "model": "gpt2-medium",
+  "task": "arc_challenge",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "6dcaa7a952f72f9298047fd5137cd6e4f05f41da",
+    "arc_challenge",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "210d026faf9955653af8916fad021475a3f00453"
+  ],
+  "value": 0.257679180887372,
+  "n_samples": {
+    "arc_challenge": {
+      "original": 1172,
+      "effective": 1172
+    }
+  },
+  "results": {
+    "arc_challenge": {
+      "name": "arc_challenge",
+      "alias": "arc_challenge",
+      "sample_len": 1172,
+      "acc,none": 0.2158703071672355,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.257679180887372,
+      "acc_norm_stderr,none": "N/A"
+    }
+  },
+  "groups": {}
+}

@@ -1,0 +1,19 @@
+{
+  "model": "gpt2-large",
+  "task": "zh_bpb",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "32b71b12589c2f8d625668d2335a01cac3249519",
+    "zh_bpb",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "f6b506ed7d97e5dc8739eb6c894bddb4fb3adbd07fe90b61fa8f52e6066937e4"
+  ],
+  "value": 2.371806484462138,
+  "total_nll": 69254695.65771484,
+  "bytes": 42125446,
+  "documents": 8137
+}

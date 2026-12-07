@@ -1,0 +1,14 @@
+[
+  {
+    "checkpoint": "checkpoints/posttrain/Embodied-DPO/final.pt",
+    "language": "en",
+    "instruction": "Why does a wet towel dry faster when it is spread out?",
+    "output": "When a wet towel is spread out, the air pockets within the towel are more compacted, which means the air molecules are closer together, resulting in a faster drying rate. This is because the air molecules are more densely packed, and the air molecules are less likely to collide and stick together, resulting in a faster rate of evaporation.\n\nIn contrast, when a wet towel is spread out, the air pockets within the towel are more spread out, which means the air molecules are more spread out, resulting in a slower drying rate. This is because the air molecules are more spread out, and the air molecules are less likely to collide and stick together, resulting in a slower rate of evaporation."
+  },
+  {
+    "checkpoint": "checkpoints/posttrain/Embodied-DPO/final.pt",
+    "language": "zh",
+    "instruction": "为什么把湿毛巾摊开后，它会干得更快？",
+    "output": "将湿毛巾摊开后，湿毛巾会更快干。湿毛巾是一种非常干燥的毛巾，其表面会形成一层薄薄的霜状物，这种霜状物在干燥的环境中会更快地干涸。湿毛巾的干燥速度受到多种因素的影响，包括毛巾的材质、毛巾的干燥程度、毛巾的湿度以及干毛巾的放置方式等。\n\n具体来说，湿毛巾的干燥速度受到以下几个因素的影响：\n\n1. **毛巾的材质**：毛巾的材质对干燥速度有直接影响。毛巾的材质越硬，干燥速度越快。例如，毛巾的材质越硬，毛巾的干燥速度越快。\n\n2. **毛巾的湿度**：毛巾的湿度也会影响干燥速度。毛巾的湿度越高，"
+  }
+]

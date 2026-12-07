@@ -1,0 +1,34 @@
+{
+  "model": "Embodied-LoRA",
+  "task": "arc_challenge",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "cdf8b310dfb0d8db6b6e5e4fe13e5b4ac492228c53d36d09edb7beaca6fa9d3b",
+    "arc_challenge",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "210d026faf9955653af8916fad021475a3f00453"
+  ],
+  "value": 0.302901023890785,
+  "n_samples": {
+    "arc_challenge": {
+      "original": 1172,
+      "effective": 1172
+    }
+  },
+  "results": {
+    "arc_challenge": {
+      "name": "arc_challenge",
+      "alias": "arc_challenge",
+      "sample_len": 1172,
+      "acc,none": 0.2721843003412969,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.302901023890785,
+      "acc_norm_stderr,none": "N/A"
+    }
+  },
+  "groups": {}
+}

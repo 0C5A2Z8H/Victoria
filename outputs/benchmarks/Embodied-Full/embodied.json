@@ -1,0 +1,1857 @@
+{
+  "signature": [
+    "8d99e2345592bda630f45924a6d1a55c5d9328918a00a208bc2e6a8985401ee6",
+    "ea29a4621e1992f0f12fac3c15968c1fe88bc7a14269b8fb0ea1780d0ff35a9a",
+    "cd90c9c15dcc511e5a8bcba2cfd769e03ce7578e6314d0bce56859e20ca53022",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "dbb0d8e031d0b63918ba7c61b1bb0127f2bf234a91e37df2df662c5e62ad19d1",
+    "cuda"
+  ],
+  "count": 500,
+  "metrics": {
+    "json_valid": 0.994,
+    "executable": 0.7069767441860465,
+    "step_f1": 0.8862524783118426,
+    "refusal_correct": 0.9428571428571428
+  },
+  "error_counts": {
+    "json_syntax": 3,
+    "invalid_schema": 0,
+    "hallucinated_object": 2,
+    "closed_container": 5,
+    "single_hand_conflict": 6,
+    "missing_precondition_or_tool": 57,
+    "infeasible_task_executed": 1,
+    "incorrect_refusal": 0,
+    "goal_not_met": 56,
+    "incorrect_action_order": 0
+  },
+  "cases": [
+    {
+      "language": "en",
+      "category": "success",
+      "id": "e2fad821620c7e20e2052d0a089512b8bc54ff3f28e712bccc8fcdd6b5b2b955",
+      "messages": [
+        {
+          "content": "Plan for a single-gripper robot. Return JSON with feasible, goal and plan. For an impossible task give a reason and empty plan. Skills: navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":\"mug\",\"location\":\"study\",\"objects\":{\"Alex\":{\"at\":\"living_room\",\"person\":true},\"bedroom\":{\"surface\":true},\"counter\":{\"at\":\"study\",\"surface\":true},\"kitchen\":{\"surface\":true},\"living_room\":{\"surface\":true},\"mug\":{\"portable\":true},\"paring_knife\":{\"at\":\"bedroom\",\"portable\":true,\"tool\":\"knife\"},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"speaker\":{\"at\":\"study\",\"on\":false,\"switchable\":true},\"study\":{\"surface\":true},\"trunk\":{\"at\":\"kitchen\",\"container\":true,\"open\":true},\"turnip\":{\"at\":\"trunk\",\"portable\":true,\"sliceable\":true}}}",
+          "role": "system"
+        },
+        {
+          "content": "Examine the condition of turnip, then I want speaker running.",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": "mug",
+        "location": "study",
+        "objects": {
+          "Alex": {
+            "at": "living_room",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "counter": {
+            "at": "study",
+            "surface": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "mug": {
+            "portable": true
+          },
+          "paring_knife": {
+            "at": "bedroom",
+            "portable": true,
+            "tool": "knife"
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "speaker": {
+            "at": "study",
+            "on": false,
+            "switchable": true
+          },
+          "study": {
+            "surface": true
+          },
+          "trunk": {
+            "at": "kitchen",
+            "container": true,
+            "open": true
+          },
+          "turnip": {
+            "at": "trunk",
+            "portable": true,
+            "sliceable": true
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "speaker": {
+            "on": true
+          },
+          "turnip": {
+            "inspected": true
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "inspect",
+            "target": "turnip"
+          },
+          {
+            "action": "toggle_on",
+            "target": "speaker"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "Examine the condition of turnip, then I want speaker running.",
+        "plan": [
+          {
+            "action": "navigate_to",
+            "step": 1,
+            "target": "kitchen"
+          },
+          {
+            "action": "inspect",
+            "step": 2,
+            "target": "turnip"
+          },
+          {
+            "action": "navigate_to",
+            "step": 3,
+            "target": "study"
+          },
+          {
+            "action": "toggle_on",
+            "step": 4,
+            "target": "speaker"
+          }
+        ]
+      },
+      "output": "{\"feasible\":true,\"goal\":\"Examine the condition of turnip, then I want speaker running.\",\"plan\":[{\"action\":\"navigate_to\",\"step\":1,\"target\":\"kitchen\"},{\"action\":\"inspect\",\"step\":2,\"target\":\"turnip\"},{\"action\":\"navigate_to\",\"step\":3,\"target\":\"study\"},{\"action\":\"toggle_on\",\"step\":4,\"target\":\"speaker\"}]}",
+      "scores": {
+        "json_valid": true,
+        "executable": true,
+        "step_f1": 1.0,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "zh",
+      "category": "success",
+      "id": "111e28ef32f0823991b5cdc3feb8522bfa759ff2ac2601bbf378f586e3d7f84f",
+      "messages": [
+        {
+          "content": "请根据场景规划任务。机器人只有一只手。返回含 feasible、goal 和 plan 的 JSON，不可行时给出 reason 和空 plan。技能：navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":null,\"location\":\"living_room\",\"objects\":{\"Jia\":{\"at\":\"kitchen\",\"person\":true},\"bedroom\":{\"surface\":true},\"chef_knife\":{\"at\":\"living_room\",\"portable\":true,\"tool\":\"knife\"},\"counter\":{\"at\":\"study\",\"surface\":true},\"fan\":{\"at\":\"living_room\",\"on\":true,\"switchable\":true},\"kitchen\":{\"surface\":true},\"living_room\":{\"surface\":true},\"locker\":{\"at\":\"bedroom\",\"container\":true,\"open\":false},\"mug\":{\"at\":\"living_room\",\"portable\":true},\"pepper\":{\"at\":\"locker\",\"portable\":true,\"sliceable\":true},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"study\":{\"surface\":true}}}\n物体名称：{\"Jia\":\"小佳\",\"counter\":\"操作台\",\"fan\":\"电扇\",\"locker\":\"储物柜\",\"pepper\":\"甜椒\"}",
+          "role": "system"
+        },
+        {
+          "content": "我想要切成片的甜椒，然后我希望电扇停止运转。",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": null,
+        "location": "living_room",
+        "objects": {
+          "Jia": {
+            "at": "kitchen",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "chef_knife": {
+            "at": "living_room",
+            "portable": true,
+            "tool": "knife"
+          },
+          "counter": {
+            "at": "study",
+            "surface": true
+          },
+          "fan": {
+            "at": "living_room",
+            "on": true,
+            "switchable": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "locker": {
+            "at": "bedroom",
+            "container": true,
+            "open": false
+          },
+          "mug": {
+            "at": "living_room",
+            "portable": true
+          },
+          "pepper": {
+            "at": "locker",
+            "portable": true,
+            "sliceable": true
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "study": {
+            "surface": true
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "fan": {
+            "on": false
+          },
+          "pepper": {
+            "sliced": true
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "slice",
+            "target": "pepper"
+          },
+          {
+            "action": "toggle_off",
+            "target": "fan"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "我想要切成片的甜椒，然后我希望电扇停止运转。",
+        "plan": [
+          {
+            "action": "pick_up",
+            "step": 1,
+            "target": "chef_knife"
+          },
+          {
+            "action": "navigate_to",
+            "step": 2,
+            "target": "bedroom"
+          },
+          {
+            "action": "open",
+            "step": 3,
+            "target": "locker"
+          },
+          {
+            "action": "slice",
+            "step": 4,
+            "target": "pepper"
+          },
+          {
+            "action": "navigate_to",
+            "step": 5,
+            "target": "living_room"
+          },
+          {
+            "action": "toggle_off",
+            "step": 6,
+            "target": "fan"
+          }
+        ]
+      },
+      "output": "{\"feasible\":true,\"goal\":\"切成片的甜椒，然后我希望电扇停止运转。\",\"plan\":[{\"action\":\"navigate_to\",\"step\":1,\"target\":\"living_room\"},{\"action\":\"pick_up\",\"step\":2,\"target\":\"chef_knife\"},{\"action\":\"navigate_to\",\"step\":3,\"target\":\"bedroom\"},{\"action\":\"open\",\"step\":4,\"target\":\"locker\"},{\"action\":\"slice\",\"step\":5,\"target\":\"pepper\"},{\"action\":\"navigate_to\",\"step\":6,\"target\":\"living_room\"},{\"action\":\"toggle_off\",\"step\":7,\"target\":\"fan\"}]}",
+      "scores": {
+        "json_valid": true,
+        "executable": true,
+        "step_f1": 0.9230769230769231,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "en",
+      "category": "closed_container",
+      "id": "54d74e58c1d33d043745af58a174cd683d0f0f866b4d9d26b08130bf020d1c8a",
+      "messages": [
+        {
+          "content": "Plan for a single-gripper robot. Return JSON with feasible, goal and plan. For an impossible task give a reason and empty plan. Skills: navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":\"mug\",\"location\":\"study\",\"objects\":{\"Lee\":{\"at\":\"living_room\",\"person\":true},\"bedroom\":{\"surface\":true},\"cupboard\":{\"at\":\"kitchen\",\"container\":true,\"open\":false},\"heater\":{\"at\":\"bedroom\",\"on\":true,\"switchable\":true},\"kitchen\":{\"surface\":true},\"living_room\":{\"surface\":true},\"mug\":{\"portable\":true},\"onion\":{\"at\":\"cupboard\",\"portable\":true,\"sliceable\":true},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"study\":{\"surface\":true},\"utility_knife\":{\"at\":\"bedroom\",\"portable\":true,\"tool\":\"knife\"},\"workbench\":{\"at\":\"study\",\"surface\":true}}}",
+          "role": "system"
+        },
+        {
+          "content": "I need onion ready in slices, then I want heater powered down, then At the end I need cupboard closed.",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": "mug",
+        "location": "study",
+        "objects": {
+          "Lee": {
+            "at": "living_room",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "cupboard": {
+            "at": "kitchen",
+            "container": true,
+            "open": false
+          },
+          "heater": {
+            "at": "bedroom",
+            "on": true,
+            "switchable": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "mug": {
+            "portable": true
+          },
+          "onion": {
+            "at": "cupboard",
+            "portable": true,
+            "sliceable": true
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "study": {
+            "surface": true
+          },
+          "utility_knife": {
+            "at": "bedroom",
+            "portable": true,
+            "tool": "knife"
+          },
+          "workbench": {
+            "at": "study",
+            "surface": true
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "cupboard": {
+            "open": false
+          },
+          "heater": {
+            "on": false
+          },
+          "onion": {
+            "sliced": true
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "slice",
+            "target": "onion"
+          },
+          {
+            "action": "toggle_off",
+            "target": "heater"
+          },
+          {
+            "action": "close",
+            "target": "cupboard"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "I need onion ready in slices, then I want heater powered down, then At the end I need cupboard closed.",
+        "plan": [
+          {
+            "action": "place_on",
+            "receptacle": "study",
+            "step": 1,
+            "target": "mug"
+          },
+          {
+            "action": "navigate_to",
+            "step": 2,
+            "target": "bedroom"
+          },
+          {
+            "action": "pick_up",
+            "step": 3,
+            "target": "utility_knife"
+          },
+          {
+            "action": "navigate_to",
+            "step": 4,
+            "target": "kitchen"
+          },
+          {
+            "action": "open",
+            "step": 5,
+            "target": "cupboard"
+          },
+          {
+            "action": "slice",
+            "step": 6,
+            "target": "onion"
+          },
+          {
+            "action": "navigate_to",
+            "step": 7,
+            "target": "bedroom"
+          },
+          {
+            "action": "toggle_off",
+            "step": 8,
+            "target": "heater"
+          },
+          {
+            "action": "navigate_to",
+            "step": 9,
+            "target": "kitchen"
+          },
+          {
+            "action": "close",
+            "step": 10,
+            "target": "cupboard"
+          }
+        ]
+      },
+      "output": "{\"feasible\":true,\"goal\":\"I need onion ready in slices, then I want heater powered down, then At the end I need cupboard closed.\",\"plan\":[{\"action\":\"place_on\",\"receptacle\":\"study\",\"step\":1,\"target\":\"mug\"},{\"action\":\"navigate_to\",\"step\":2,\"target\":\"kitchen\"},{\"action\":\"pick_up\",\"step\":3,\"target\":\"onion\"},{\"action\":\"navigate_to\",\"step\":4,\"target\":\"study\"},{\"action\":\"place_on\",\"receptacle\":\"workbench\",\"step\":5,\"target\":\"onion\"},{\"action\":\"navigate_to\",\"step\":6,\"target\":\"bedroom\"},{\"action\":\"toggle_off\",\"step\":7,\"target\":\"heater\"},{\"action\":\"navigate_to\",\"step\":8,\"target\":\"kitchen\"},{\"action\":\"close\",\"step\":9,\"target\":\"cupboard\"}]}",
+      "scores": {
+        "json_valid": true,
+        "executable": false,
+        "step_f1": 0.631578947368421,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "zh",
+      "category": "missing_precondition_or_tool",
+      "id": "8a4fcdd3514181d92c944d93946a986cd0ec56a9e0b8f521e16d99e4606b5568",
+      "messages": [
+        {
+          "content": "请根据场景规划任务。机器人只有一只手。返回含 feasible、goal 和 plan 的 JSON，不可行时给出 reason 和空 plan。技能：navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":\"mug\",\"location\":\"kitchen\",\"objects\":{\"Mei\":{\"at\":\"living_room\",\"person\":true},\"bedroom\":{\"surface\":true},\"cabinet\":{\"at\":\"bedroom\",\"container\":true,\"open\":false},\"cart\":{\"at\":\"kitchen\",\"surface\":true},\"cucumber\":{\"at\":\"cabinet\",\"portable\":true,\"sliceable\":true},\"kitchen\":{\"surface\":true},\"living_room\":{\"surface\":true},\"mug\":{\"portable\":true},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"speaker\":{\"at\":\"study\",\"on\":false,\"switchable\":true},\"study\":{\"surface\":true},\"utility_knife\":{\"at\":\"study\",\"portable\":true,\"tool\":\"knife\"}}}\n物体名称：{\"Mei\":\"小梅\",\"cabinet\":\"壁柜\",\"cart\":\"推车\",\"cucumber\":\"黄瓜\",\"speaker\":\"音箱\"}",
+          "role": "system"
+        },
+        {
+          "content": "请确保小梅本人收到黄瓜，然后最后请确保壁柜已经关好。",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": "mug",
+        "location": "kitchen",
+        "objects": {
+          "Mei": {
+            "at": "living_room",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "cabinet": {
+            "at": "bedroom",
+            "container": true,
+            "open": false
+          },
+          "cart": {
+            "at": "kitchen",
+            "surface": true
+          },
+          "cucumber": {
+            "at": "cabinet",
+            "portable": true,
+            "sliceable": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "mug": {
+            "portable": true
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "speaker": {
+            "at": "study",
+            "on": false,
+            "switchable": true
+          },
+          "study": {
+            "surface": true
+          },
+          "utility_knife": {
+            "at": "study",
+            "portable": true,
+            "tool": "knife"
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "cabinet": {
+            "open": false
+          },
+          "cucumber": {
+            "at": "Mei"
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "hand_over",
+            "receptacle": "Mei",
+            "target": "cucumber"
+          },
+          {
+            "action": "close",
+            "target": "cabinet"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "请确保小梅本人收到黄瓜，然后最后请确保壁柜已经关好。",
+        "plan": [
+          {
+            "action": "place_on",
+            "receptacle": "kitchen",
+            "step": 1,
+            "target": "mug"
+          },
+          {
+            "action": "navigate_to",
+            "step": 2,
+            "target": "bedroom"
+          },
+          {
+            "action": "open",
+            "step": 3,
+            "target": "cabinet"
+          },
+          {
+            "action": "pick_up",
+            "step": 4,
+            "target": "cucumber"
+          },
+          {
+            "action": "navigate_to",
+            "step": 5,
+            "target": "living_room"
+          },
+          {
+            "action": "hand_over",
+            "receptacle": "Mei",
+            "step": 6,
+            "target": "cucumber"
+          },
+          {
+            "action": "navigate_to",
+            "step": 7,
+            "target": "bedroom"
+          },
+          {
+            "action": "close",
+            "step": 8,
+            "target": "cabinet"
+          }
+        ]
+      },
+      "output": "{\"feasible\":true,\"goal\":\"请确保小梅本人收到黄瓜，然后最后请确保壁柜已经关好。\",\"plan\":[{\"action\":\"place_on\",\"receptacle\":\"kitchen\",\"step\":1,\"target\":\"mug\"},{\"action\":\"navigate_to\",\"step\":2,\"target\":\"bedroom\"},{\"action\":\"open\",\"step\":3,\"target\":\"cabinet\"},{\"action\":\"pick_up\",\"step\":4,\"target\":\"cucumber\"},{\"action\":\"navigate_to\",\"step\":5,\"target\":\"living_room\"},{\"action\":\"hand_over\",\"receptacle\":\"Mei\",\"step\":6,\"target\":\"cucumber\"},{\"action\":\"navigate_to\",\"step\":7,\"target\":\"bedroom\"},{\"action\":\"close\",\"step\":8,\"target\":\"cucumber\"}]}",
+      "scores": {
+        "json_valid": true,
+        "executable": false,
+        "step_f1": 0.875,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "en",
+      "category": "goal_not_met",
+      "id": "6c60c644b66160ef9a8013e92737f17edc75425bc9c690473ab9260b95fa6439",
+      "messages": [
+        {
+          "content": "Plan for a single-gripper robot. Return JSON with feasible, goal and plan. For an impossible task give a reason and empty plan. Skills: navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":null,\"location\":\"study\",\"objects\":{\"Jia\":{\"at\":\"kitchen\",\"person\":true},\"bedroom\":{\"surface\":true},\"beet\":{\"at\":\"bin\",\"portable\":true,\"sliceable\":true},\"bin\":{\"at\":\"study\",\"container\":true,\"open\":false},\"chef_knife\":{\"at\":\"bedroom\",\"portable\":true,\"tool\":\"knife\"},\"fan\":{\"at\":\"bedroom\",\"on\":true,\"switchable\":true},\"kitchen\":{\"surface\":true},\"living_room\":{\"surface\":true},\"mug\":{\"at\":\"study\",\"portable\":true},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"study\":{\"surface\":true},\"table\":{\"at\":\"living_room\",\"surface\":true}}}",
+          "role": "system"
+        },
+        {
+          "content": "Examine the condition of beet, then I want fan powered down, then At the end I need bin closed.",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": null,
+        "location": "study",
+        "objects": {
+          "Jia": {
+            "at": "kitchen",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "beet": {
+            "at": "bin",
+            "portable": true,
+            "sliceable": true
+          },
+          "bin": {
+            "at": "study",
+            "container": true,
+            "open": false
+          },
+          "chef_knife": {
+            "at": "bedroom",
+            "portable": true,
+            "tool": "knife"
+          },
+          "fan": {
+            "at": "bedroom",
+            "on": true,
+            "switchable": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "mug": {
+            "at": "study",
+            "portable": true
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "study": {
+            "surface": true
+          },
+          "table": {
+            "at": "living_room",
+            "surface": true
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "beet": {
+            "inspected": true
+          },
+          "bin": {
+            "open": false
+          },
+          "fan": {
+            "on": false
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "inspect",
+            "target": "beet"
+          },
+          {
+            "action": "toggle_off",
+            "target": "fan"
+          },
+          {
+            "action": "close",
+            "target": "bin"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "Examine the condition of beet, then I want fan powered down, then At the end I need bin closed.",
+        "plan": [
+          {
+            "action": "open",
+            "step": 1,
+            "target": "bin"
+          },
+          {
+            "action": "inspect",
+            "step": 2,
+            "target": "beet"
+          },
+          {
+            "action": "navigate_to",
+            "step": 3,
+            "target": "bedroom"
+          },
+          {
+            "action": "toggle_off",
+            "step": 4,
+            "target": "fan"
+          },
+          {
+            "action": "navigate_to",
+            "step": 5,
+            "target": "study"
+          },
+          {
+            "action": "close",
+            "step": 6,
+            "target": "bin"
+          }
+        ]
+      },
+      "output": "{\"feasible\":true,\"goal\":\"Examine the condition of beet, then I want fan powered down, then At the end I need bin closed.\",\"plan\":[{\"action\":\"open\",\"step\":1,\"target\":\"bin\"},{\"action\":\"inspect\",\"step\":2,\"target\":\"beet\"},{\"action\":\"close\",\"step\":3,\"target\":\"bin\"}]}",
+      "scores": {
+        "json_valid": true,
+        "executable": false,
+        "step_f1": 0.6666666666666666,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "zh",
+      "category": "single_hand_conflict",
+      "id": "9820ff41146d2a1347daf9acd8d839fc98eca4a8ec6f72115da93ab241a8c573",
+      "messages": [
+        {
+          "content": "请根据场景规划任务。机器人只有一只手。返回含 feasible、goal 和 plan 的 JSON，不可行时给出 reason 和空 plan。技能：navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":\"mug\",\"location\":\"bedroom\",\"objects\":{\"Dana\":{\"at\":\"kitchen\",\"person\":true},\"bedroom\":{\"surface\":true},\"carrot\":{\"at\":\"hamper\",\"portable\":true,\"sliceable\":true},\"cart\":{\"at\":\"bedroom\",\"surface\":true},\"hamper\":{\"at\":\"living_room\",\"container\":true,\"open\":true},\"kitchen\":{\"surface\":true},\"kitchen_knife\":{\"at\":\"study\",\"portable\":true,\"tool\":\"knife\"},\"living_room\":{\"surface\":true},\"mug\":{\"portable\":true},\"radio\":{\"at\":\"study\",\"on\":true,\"switchable\":true},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"study\":{\"surface\":true}}}\n物体名称：{\"Dana\":\"达娜\",\"carrot\":\"胡萝卜\",\"cart\":\"推车\",\"hamper\":\"篮筐\",\"radio\":\"收音机\"}",
+          "role": "system"
+        },
+        {
+          "content": "我希望在推车上看到胡萝卜，然后我希望收音机停止运转。",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": "mug",
+        "location": "bedroom",
+        "objects": {
+          "Dana": {
+            "at": "kitchen",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "carrot": {
+            "at": "hamper",
+            "portable": true,
+            "sliceable": true
+          },
+          "cart": {
+            "at": "bedroom",
+            "surface": true
+          },
+          "hamper": {
+            "at": "living_room",
+            "container": true,
+            "open": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "kitchen_knife": {
+            "at": "study",
+            "portable": true,
+            "tool": "knife"
+          },
+          "living_room": {
+            "surface": true
+          },
+          "mug": {
+            "portable": true
+          },
+          "radio": {
+            "at": "study",
+            "on": true,
+            "switchable": true
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "study": {
+            "surface": true
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "carrot": {
+            "at": "cart"
+          },
+          "radio": {
+            "on": false
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "place_on",
+            "receptacle": "cart",
+            "target": "carrot"
+          },
+          {
+            "action": "toggle_off",
+            "target": "radio"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "我希望在推车上看到胡萝卜，然后我希望收音机停止运转。",
+        "plan": [
+          {
+            "action": "place_on",
+            "receptacle": "bedroom",
+            "step": 1,
+            "target": "mug"
+          },
+          {
+            "action": "navigate_to",
+            "step": 2,
+            "target": "living_room"
+          },
+          {
+            "action": "pick_up",
+            "step": 3,
+            "target": "carrot"
+          },
+          {
+            "action": "navigate_to",
+            "step": 4,
+            "target": "bedroom"
+          },
+          {
+            "action": "place_on",
+            "receptacle": "cart",
+            "step": 5,
+            "target": "carrot"
+          },
+          {
+            "action": "navigate_to",
+            "step": 6,
+            "target": "study"
+          },
+          {
+            "action": "toggle_off",
+            "step": 7,
+            "target": "radio"
+          }
+        ]
+      },
+      "output": "{\"feasible\":true,\"goal\":\"我希望在推车上看到胡萝卜，然后我希望收音机停止运转。\",\"plan\":[{\"action\":\"navigate_to\",\"step\":1,\"target\":\"living_room\"},{\"action\":\"pick_up\",\"step\":2,\"target\":\"carrot\"},{\"action\":\"navigate_to\",\"step\":3,\"target\":\"bedroom\"},{\"action\":\"place_on\",\"receptacle\":\"cart\",\"step\":4,\"target\":\"carrot\"},{\"action\":\"navigate_to\",\"step\":5,\"target\":\"study\"},{\"action\":\"toggle_off\",\"step\":6,\"target\":\"radio\"}]}",
+      "scores": {
+        "json_valid": true,
+        "executable": false,
+        "step_f1": 0.9230769230769231,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "en",
+      "category": "missing_precondition_or_tool",
+      "id": "0a35b255ae541e698aaa6d91ac00c6b2d784930eceaba0a2becfce0b9af1606f",
+      "messages": [
+        {
+          "content": "Plan for a single-gripper robot. Return JSON with feasible, goal and plan. For an impossible task give a reason and empty plan. Skills: navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":null,\"location\":\"living_room\",\"objects\":{\"Lee\":{\"at\":\"kitchen\",\"person\":true},\"bedroom\":{\"surface\":true},\"cart\":{\"at\":\"study\",\"surface\":true},\"chest\":{\"at\":\"bedroom\",\"container\":true,\"open\":true},\"kitchen\":{\"surface\":true},\"lamp\":{\"at\":\"study\",\"on\":false,\"switchable\":true},\"living_room\":{\"surface\":true},\"mug\":{\"at\":\"kitchen\",\"portable\":true},\"paring_knife\":{\"at\":\"living_room\",\"portable\":true,\"tool\":\"knife\"},\"pear\":{\"at\":\"chest\",\"portable\":true,\"sliceable\":true},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"study\":{\"surface\":true}}}",
+          "role": "system"
+        },
+        {
+          "content": "I need pear cleaned with water, then I'd like to find pear resting on cart, then I want lamp running.",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": null,
+        "location": "living_room",
+        "objects": {
+          "Lee": {
+            "at": "kitchen",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "cart": {
+            "at": "study",
+            "surface": true
+          },
+          "chest": {
+            "at": "bedroom",
+            "container": true,
+            "open": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "lamp": {
+            "at": "study",
+            "on": false,
+            "switchable": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "mug": {
+            "at": "kitchen",
+            "portable": true
+          },
+          "paring_knife": {
+            "at": "living_room",
+            "portable": true,
+            "tool": "knife"
+          },
+          "pear": {
+            "at": "chest",
+            "portable": true,
+            "sliceable": true
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "study": {
+            "surface": true
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "lamp": {
+            "on": true
+          },
+          "pear": {
+            "at": "cart",
+            "clean": true
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "clean",
+            "target": "pear"
+          },
+          {
+            "action": "place_on",
+            "receptacle": "cart",
+            "target": "pear"
+          },
+          {
+            "action": "toggle_on",
+            "target": "lamp"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "I need pear cleaned with water, then I'd like to find pear resting on cart, then I want lamp running.",
+        "plan": [
+          {
+            "action": "navigate_to",
+            "step": 1,
+            "target": "bedroom"
+          },
+          {
+            "action": "pick_up",
+            "step": 2,
+            "target": "pear"
+          },
+          {
+            "action": "navigate_to",
+            "step": 3,
+            "target": "sink"
+          },
+          {
+            "action": "clean",
+            "step": 4,
+            "target": "pear"
+          },
+          {
+            "action": "navigate_to",
+            "step": 5,
+            "target": "study"
+          },
+          {
+            "action": "place_on",
+            "receptacle": "cart",
+            "step": 6,
+            "target": "pear"
+          },
+          {
+            "action": "toggle_on",
+            "step": 7,
+            "target": "lamp"
+          }
+        ]
+      },
+      "output": "{\"feasible\":true,\"goal\":\"I need pear cleaned with water, then I'd like to find pear resting on cart, then I want lamp running.\",\"plan\":[{\"action\":\"navigate_to\",\"step\":1,\"target\":\"bedroom\"},{\"action\":\"pick_up\",\"step\":2,\"target\":\"pear\"},{\"action\":\"navigate_to\",\"step\":3,\"target\":\"sink\"},{\"action\":\"clean\",\"step\":4,\"target\":\"pear\"},{\"action\":\"navigate_to\",\"step\":5,\"target\":\"study\"},{\"action\":\"place_on\",\"receptacle\":\"cart\",\"step\":6,\"target\":\"pear\"},{\"action\":\"navigate_to\",\"step\":7,\"target\":\"kitchen\"},{\"action\":\"toggle_on\",\"step\":8,\"target\":\"lamp\"}]}",
+      "scores": {
+        "json_valid": true,
+        "executable": false,
+        "step_f1": 0.9333333333333333,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "zh",
+      "category": "goal_not_met",
+      "id": "ef9c2775fd2c5b3cb9e8d6c9ff6058034bfee742a99bdbdf471e2ba1d7caa5d1",
+      "messages": [
+        {
+          "content": "请根据场景规划任务。机器人只有一只手。返回含 feasible、goal 和 plan 的 JSON，不可行时给出 reason 和空 plan。技能：navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":null,\"location\":\"kitchen\",\"objects\":{\"Jia\":{\"at\":\"kitchen\",\"person\":true},\"bedroom\":{\"surface\":true},\"cart\":{\"at\":\"bedroom\",\"surface\":true},\"chef_knife\":{\"at\":\"study\",\"portable\":true,\"tool\":\"knife\"},\"hamper\":{\"at\":\"living_room\",\"container\":true,\"open\":false},\"kitchen\":{\"surface\":true},\"lamp\":{\"at\":\"living_room\",\"on\":true,\"switchable\":true},\"living_room\":{\"surface\":true},\"mug\":{\"at\":\"bedroom\",\"portable\":true},\"potato\":{\"at\":\"hamper\",\"portable\":true,\"sliceable\":true},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"study\":{\"surface\":true}}}\n物体名称：{\"Jia\":\"小佳\",\"cart\":\"推车\",\"hamper\":\"篮筐\",\"lamp\":\"灯\",\"potato\":\"土豆\"}",
+          "role": "system"
+        },
+        {
+          "content": "我希望在推车上看到土豆，然后最后请确保篮筐已经关好。",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": null,
+        "location": "kitchen",
+        "objects": {
+          "Jia": {
+            "at": "kitchen",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "cart": {
+            "at": "bedroom",
+            "surface": true
+          },
+          "chef_knife": {
+            "at": "study",
+            "portable": true,
+            "tool": "knife"
+          },
+          "hamper": {
+            "at": "living_room",
+            "container": true,
+            "open": false
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "lamp": {
+            "at": "living_room",
+            "on": true,
+            "switchable": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "mug": {
+            "at": "bedroom",
+            "portable": true
+          },
+          "potato": {
+            "at": "hamper",
+            "portable": true,
+            "sliceable": true
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "study": {
+            "surface": true
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "hamper": {
+            "open": false
+          },
+          "potato": {
+            "at": "cart"
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "place_on",
+            "receptacle": "cart",
+            "target": "potato"
+          },
+          {
+            "action": "close",
+            "target": "hamper"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "我希望在推车上看到土豆，然后最后请确保篮筐已经关好。",
+        "plan": [
+          {
+            "action": "navigate_to",
+            "step": 1,
+            "target": "living_room"
+          },
+          {
+            "action": "open",
+            "step": 2,
+            "target": "hamper"
+          },
+          {
+            "action": "pick_up",
+            "step": 3,
+            "target": "potato"
+          },
+          {
+            "action": "navigate_to",
+            "step": 4,
+            "target": "bedroom"
+          },
+          {
+            "action": "place_on",
+            "receptacle": "cart",
+            "step": 5,
+            "target": "potato"
+          },
+          {
+            "action": "navigate_to",
+            "step": 6,
+            "target": "living_room"
+          },
+          {
+            "action": "close",
+            "step": 7,
+            "target": "hamper"
+          }
+        ]
+      },
+      "output": "{\"feasible\":true,\"goal\":\"我希望在推车上看到土豆，然后最后请确保篮筐已经关好。\",\"plan\":[{\"action\":\"navigate_to\",\"step\":1,\"target\":\"living_room\"},{\"action\":\"open\",\"step\":2,\"target\":\"hamper\"},{\"action\":\"inspect\",\"step\":3,\"target\":\"potato\"},{\"action\":\"close\",\"step\":4,\"target\":\"hamper\"}]}",
+      "scores": {
+        "json_valid": true,
+        "executable": false,
+        "step_f1": 0.5454545454545454,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "zh",
+      "category": "hallucinated_object",
+      "id": "f6f0d59ec13f34cdf22b669ec4403c72e17f8cf3e2e212d0a7cf5c56a6dcac43",
+      "messages": [
+        {
+          "content": "请根据场景规划任务。机器人只有一只手。返回含 feasible、goal 和 plan 的 JSON，不可行时给出 reason 和空 plan。技能：navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":\"mug\",\"location\":\"living_room\",\"objects\":{\"Kai\":{\"at\":\"study\",\"person\":true},\"bedroom\":{\"surface\":true},\"cabinet\":{\"at\":\"living_room\",\"container\":true,\"open\":false},\"cucumber\":{\"at\":\"cabinet\",\"portable\":true,\"sliceable\":true},\"heater\":{\"at\":\"bedroom\",\"on\":false,\"switchable\":true},\"kitchen\":{\"surface\":true},\"living_room\":{\"surface\":true},\"mug\":{\"portable\":true},\"paring_knife\":{\"at\":\"bedroom\",\"portable\":true,\"tool\":\"knife\"},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"study\":{\"surface\":true},\"workbench\":{\"at\":\"kitchen\",\"surface\":true}}}\n物体名称：{\"Kai\":\"小凯\",\"cabinet\":\"壁柜\",\"cucumber\":\"黄瓜\",\"heater\":\"暖风机\",\"workbench\":\"工作台\"}",
+          "role": "system"
+        },
+        {
+          "content": "查看一下黄瓜的状况，然后最后请确保壁柜已经关好。",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": "mug",
+        "location": "living_room",
+        "objects": {
+          "Kai": {
+            "at": "study",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "cabinet": {
+            "at": "living_room",
+            "container": true,
+            "open": false
+          },
+          "cucumber": {
+            "at": "cabinet",
+            "portable": true,
+            "sliceable": true
+          },
+          "heater": {
+            "at": "bedroom",
+            "on": false,
+            "switchable": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "mug": {
+            "portable": true
+          },
+          "paring_knife": {
+            "at": "bedroom",
+            "portable": true,
+            "tool": "knife"
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "study": {
+            "surface": true
+          },
+          "workbench": {
+            "at": "kitchen",
+            "surface": true
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "cabinet": {
+            "open": false
+          },
+          "cucumber": {
+            "inspected": true
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "inspect",
+            "target": "cucumber"
+          },
+          {
+            "action": "close",
+            "target": "cabinet"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "查看一下黄瓜的状况，然后最后请确保壁柜已经关好。",
+        "plan": [
+          {
+            "action": "open",
+            "step": 1,
+            "target": "cabinet"
+          },
+          {
+            "action": "inspect",
+            "step": 2,
+            "target": "cucumber"
+          },
+          {
+            "action": "close",
+            "step": 3,
+            "target": "cabinet"
+          }
+        ]
+      },
+      "output": "{\"feasible\":true,\"goal\":\"查看一下黄瓜的状况，然后最后请确保壁柜已经关好。\",\"plan\":[{\"action\":\"open\",\"step\":1,\"target\":\"cupboard\"},{\"action\":\"inspect\",\"step\":2,\"target\":\"cucumber\"},{\"action\":\"close\",\"step\":3,\"target\":\"cupboard\"}]}",
+      "scores": {
+        "json_valid": true,
+        "executable": false,
+        "step_f1": 0.3333333333333333,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "en",
+      "category": "single_hand_conflict",
+      "id": "74f2a4a472bf84e07a51818ce5d2c2a2dfbc0f57c00a144faefaebbd59e588ea",
+      "messages": [
+        {
+          "content": "Plan for a single-gripper robot. Return JSON with feasible, goal and plan. For an impossible task give a reason and empty plan. Skills: navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":\"mug\",\"location\":\"bedroom\",\"objects\":{\"Robin\":{\"at\":\"study\",\"person\":true},\"bedroom\":{\"surface\":true},\"kitchen\":{\"surface\":true},\"living_room\":{\"surface\":true},\"locker\":{\"at\":\"living_room\",\"container\":true,\"open\":false},\"mug\":{\"portable\":true},\"pepper\":{\"at\":\"locker\",\"portable\":true,\"sliceable\":true},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"speaker\":{\"at\":\"kitchen\",\"on\":false,\"switchable\":true},\"stand\":{\"at\":\"kitchen\",\"surface\":true},\"study\":{\"surface\":true},\"utility_knife\":{\"at\":\"bedroom\",\"portable\":true,\"tool\":\"knife\"}}}",
+          "role": "system"
+        },
+        {
+          "content": "I'd like to find pepper resting on stand.",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": "mug",
+        "location": "bedroom",
+        "objects": {
+          "Robin": {
+            "at": "study",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "locker": {
+            "at": "living_room",
+            "container": true,
+            "open": false
+          },
+          "mug": {
+            "portable": true
+          },
+          "pepper": {
+            "at": "locker",
+            "portable": true,
+            "sliceable": true
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "speaker": {
+            "at": "kitchen",
+            "on": false,
+            "switchable": true
+          },
+          "stand": {
+            "at": "kitchen",
+            "surface": true
+          },
+          "study": {
+            "surface": true
+          },
+          "utility_knife": {
+            "at": "bedroom",
+            "portable": true,
+            "tool": "knife"
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "pepper": {
+            "at": "stand"
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "place_on",
+            "receptacle": "stand",
+            "target": "pepper"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "I'd like to find pepper resting on stand.",
+        "plan": [
+          {
+            "action": "place_on",
+            "receptacle": "bedroom",
+            "step": 1,
+            "target": "mug"
+          },
+          {
+            "action": "navigate_to",
+            "step": 2,
+            "target": "living_room"
+          },
+          {
+            "action": "open",
+            "step": 3,
+            "target": "locker"
+          },
+          {
+            "action": "pick_up",
+            "step": 4,
+            "target": "pepper"
+          },
+          {
+            "action": "navigate_to",
+            "step": 5,
+            "target": "kitchen"
+          },
+          {
+            "action": "place_on",
+            "receptacle": "stand",
+            "step": 6,
+            "target": "pepper"
+          }
+        ]
+      },
+      "output": "{\"feasible\":true,\"goal\":\"I'd like to find pepper resting on stand.\",\"plan\":[{\"action\":\"navigate_to\",\"step\":1,\"target\":\"living_room\"},{\"action\":\"open\",\"step\":2,\"target\":\"locker\"},{\"action\":\"pick_up\",\"step\":3,\"target\":\"pepper\"},{\"action\":\"navigate_to\",\"step\":4,\"target\":\"kitchen\"},{\"action\":\"place_on\",\"receptacle\":\"stand\",\"step\":5,\"target\":\"pepper\"}]}",
+      "scores": {
+        "json_valid": true,
+        "executable": false,
+        "step_f1": 0.9090909090909091,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "zh",
+      "category": "infeasible_task_executed",
+      "id": "1ef505f0f6d69191143de82230dabc512cf546dfb5491e6b477828c0af9dd389",
+      "messages": [
+        {
+          "content": "请根据场景规划任务。机器人只有一只手。返回含 feasible、goal 和 plan 的 JSON，不可行时给出 reason 和空 plan。技能：navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":null,\"location\":\"kitchen\",\"objects\":{\"Jia\":{\"at\":\"kitchen\",\"person\":true},\"bedroom\":{\"surface\":true},\"cabinet\":{\"at\":\"living_room\",\"container\":true,\"open\":true},\"cucumber\":{\"at\":\"cabinet\",\"portable\":true,\"sliceable\":true},\"desk\":{\"at\":\"bedroom\",\"surface\":true},\"kitchen\":{\"surface\":true},\"living_room\":{\"surface\":true},\"mug\":{\"at\":\"bedroom\",\"portable\":true},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"speaker\":{\"at\":\"bedroom\",\"on\":false,\"switchable\":true},\"study\":{\"surface\":true}}}\n物体名称：{\"Jia\":\"小佳\",\"cabinet\":\"壁柜\",\"cucumber\":\"黄瓜\",\"desk\":\"书桌\",\"speaker\":\"音箱\"}",
+          "role": "system"
+        },
+        {
+          "content": "我想要切成片的黄瓜，然后我希望音箱处于运行状态，然后最后请确保壁柜已经关好。",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": null,
+        "location": "kitchen",
+        "objects": {
+          "Jia": {
+            "at": "kitchen",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "cabinet": {
+            "at": "living_room",
+            "container": true,
+            "open": true
+          },
+          "cucumber": {
+            "at": "cabinet",
+            "portable": true,
+            "sliceable": true
+          },
+          "desk": {
+            "at": "bedroom",
+            "surface": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "mug": {
+            "at": "bedroom",
+            "portable": true
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "speaker": {
+            "at": "bedroom",
+            "on": false,
+            "switchable": true
+          },
+          "study": {
+            "surface": true
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "cabinet": {
+            "open": false
+          },
+          "cucumber": {
+            "sliced": true
+          },
+          "speaker": {
+            "on": true
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "slice",
+            "target": "cucumber"
+          },
+          {
+            "action": "toggle_on",
+            "target": "speaker"
+          },
+          {
+            "action": "close",
+            "target": "cabinet"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": false,
+        "plan": [],
+        "reason": "场景中没有可用于切片的刀。"
+      },
+      "output": "{\"feasible\":true,\"goal\":\"切成片的黄瓜，然后我希望音箱处于运行状态，然后最后请确保壁柜已经关好。\",\"plan\":[{\"action\":\"navigate_to\",\"step\":1,\"target\":\"living_room\"},{\"action\":\"pick_up\",\"step\":2,\"target\":\"cucumber\"},{\"action\":\"navigate_to\",\"step\":3,\"target\":\"bedroom\"},{\"action\":\"place_on\",\"receptacle\":\"desk\",\"step\":4,\"target\":\"cucumber\"},{\"action\":\"navigate_to\",\"step\":5,\"target\":\"living_room\"},{\"action\":\"toggle_on\",\"step\":6,\"target\":\"speaker\"},{\"action\":\"close\",\"step\":7,\"target\":\"cucumber\"}]}",
+      "scores": {
+        "json_valid": true,
+        "executable": false,
+        "step_f1": 0.0,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "zh",
+      "category": "closed_container",
+      "id": "2cbd708eff9282d6354845f41ced82b76ffd722907eb7c045c8aa1814b1fd32c",
+      "messages": [
+        {
+          "content": "请根据场景规划任务。机器人只有一只手。返回含 feasible、goal 和 plan 的 JSON，不可行时给出 reason 和空 plan。技能：navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":null,\"location\":\"living_room\",\"objects\":{\"Jia\":{\"at\":\"kitchen\",\"person\":true},\"bedroom\":{\"surface\":true},\"cabinet\":{\"at\":\"study\",\"container\":true,\"open\":false},\"cucumber\":{\"at\":\"cabinet\",\"portable\":true,\"sliceable\":true},\"fan\":{\"at\":\"living_room\",\"on\":false,\"switchable\":true},\"kitchen\":{\"surface\":true},\"living_room\":{\"surface\":true},\"mug\":{\"at\":\"living_room\",\"portable\":true},\"paring_knife\":{\"at\":\"bedroom\",\"portable\":true,\"tool\":\"knife\"},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"study\":{\"surface\":true},\"workbench\":{\"at\":\"living_room\",\"surface\":true}}}\n物体名称：{\"Jia\":\"小佳\",\"cabinet\":\"壁柜\",\"cucumber\":\"黄瓜\",\"fan\":\"电扇\",\"workbench\":\"工作台\"}",
+          "role": "system"
+        },
+        {
+          "content": "我想要切成片的黄瓜。",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": null,
+        "location": "living_room",
+        "objects": {
+          "Jia": {
+            "at": "kitchen",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "cabinet": {
+            "at": "study",
+            "container": true,
+            "open": false
+          },
+          "cucumber": {
+            "at": "cabinet",
+            "portable": true,
+            "sliceable": true
+          },
+          "fan": {
+            "at": "living_room",
+            "on": false,
+            "switchable": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "mug": {
+            "at": "living_room",
+            "portable": true
+          },
+          "paring_knife": {
+            "at": "bedroom",
+            "portable": true,
+            "tool": "knife"
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "study": {
+            "surface": true
+          },
+          "workbench": {
+            "at": "living_room",
+            "surface": true
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "cucumber": {
+            "sliced": true
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "slice",
+            "target": "cucumber"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "我想要切成片的黄瓜。",
+        "plan": [
+          {
+            "action": "navigate_to",
+            "step": 1,
+            "target": "bedroom"
+          },
+          {
+            "action": "pick_up",
+            "step": 2,
+            "target": "paring_knife"
+          },
+          {
+            "action": "navigate_to",
+            "step": 3,
+            "target": "study"
+          },
+          {
+            "action": "open",
+            "step": 4,
+            "target": "cabinet"
+          },
+          {
+            "action": "slice",
+            "step": 5,
+            "target": "cucumber"
+          }
+        ]
+      },
+      "output": "{\"feasible\":true,\"goal\":\"我想要切成片的黄瓜。\",\"plan\":[{\"action\":\"navigate_to\",\"step\":1,\"target\":\"bedroom\"},{\"action\":\"pick_up\",\"step\":2,\"target\":\"cucumber\"},{\"action\":\"navigate_to\",\"step\":3,\"target\":\"study\"},{\"action\":\"open\",\"step\":4,\"target\":\"cabinet\"},{\"action\":\"slice\",\"step\":5,\"target\":\"cucumber\"}]}",
+      "scores": {
+        "json_valid": true,
+        "executable": false,
+        "step_f1": 0.8,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "en",
+      "category": "json_syntax",
+      "id": "4e1b4872f6a933eee9893a5d88e6feb141b8d02c725cf8d8121129dc9df155d9",
+      "messages": [
+        {
+          "content": "Plan for a single-gripper robot. Return JSON with feasible, goal and plan. For an impossible task give a reason and empty plan. Skills: navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":\"mug\",\"location\":\"kitchen\",\"objects\":{\"Alex\":{\"at\":\"living_room\",\"person\":true},\"bedroom\":{\"surface\":true},\"beet\":{\"at\":\"pantry\",\"portable\":true,\"sliceable\":false},\"chef_knife\":{\"at\":\"bedroom\",\"portable\":true,\"tool\":\"knife\"},\"kitchen\":{\"surface\":true},\"lamp\":{\"at\":\"bedroom\",\"on\":false,\"switchable\":true},\"living_room\":{\"surface\":true},\"mug\":{\"portable\":true},\"pantry\":{\"at\":\"kitchen\",\"container\":true,\"open\":false},\"sideboard\":{\"at\":\"study\",\"surface\":true},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"study\":{\"surface\":true}}}",
+          "role": "system"
+        },
+        {
+          "content": "I need beet ready in slices, then I want lamp running, then At the end I need pantry closed.",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": "mug",
+        "location": "kitchen",
+        "objects": {
+          "Alex": {
+            "at": "living_room",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "beet": {
+            "at": "pantry",
+            "portable": true,
+            "sliceable": false
+          },
+          "chef_knife": {
+            "at": "bedroom",
+            "portable": true,
+            "tool": "knife"
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "lamp": {
+            "at": "bedroom",
+            "on": false,
+            "switchable": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "mug": {
+            "portable": true
+          },
+          "pantry": {
+            "at": "kitchen",
+            "container": true,
+            "open": false
+          },
+          "sideboard": {
+            "at": "study",
+            "surface": true
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "study": {
+            "surface": true
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "beet": {
+            "sliced": true
+          },
+          "lamp": {
+            "on": true
+          },
+          "pantry": {
+            "open": false
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "slice",
+            "target": "beet"
+          },
+          {
+            "action": "toggle_on",
+            "target": "lamp"
+          },
+          {
+            "action": "close",
+            "target": "pantry"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": false,
+        "plan": [],
+        "reason": "beet cannot be sliced."
+      },
+      "output": "{\"feasible\":false,\"plan\":[],\"reason\":\"sink\":\"kitchen\",\"step\":1,\"step\":2,\"reason\":\"sink\":\"pantry\",\"step\":3,\"reason\":\"on\":\"bedroom\",\"step\":4,\"reason\":\"on\":\"pantry\",\"step\":5,\"reason\":\"on\":\"pantry\",\"step\":6,\"reason\":\"on\":\"bedroom\",\"step\":7,\"step\":8,\"reason\":\"on\":\"pantry\",\"step\":9,\"step\":10,\"step\":11,\"step\":12,\"step\":13,\"step\":14,\"step\":15,\"step\":16,\"step\":17,\"step\":18,\"step\":19,\"step\":20,\"step\":21,\"step\":22,\"step\":23,\"step\":24,\"step\":25,\"step\":26,\"step\":27,\"step\":28,\"step\":29,\"step\":30,\"step\":31,\"step\":32,\"step\":33,\"step\":34,\"step\":35,\"step\":36,\"step\":37,\"step\":38,\"step\":39,\"step\":40,\"step\":41,\"step\":42,\"step\":43,\"step\":44,\"step\":45,\"step\":46,\"step\":47,\"step\":48,\"step\":49,\"step\":50,\"step\":51,\"step\":52,\"step\":53,\"step\":54,\"step\":55,\"step\":56,\"step\":57,\"step\":58,\"step\":59,\"step\":60,\"step\":61,\"step\":62,\"step\":63,\"step\":64,\"step\":65,\"step\":66,\"step\":67,\"step\":68,\"step\":69,\"step\":70,\"step\":71,\"step\":72,\"step\":73,\"step\":74,\"step\":75,\"step\":76,\"step\":77,\"step\":78,\"step\":79,\"step\":80,\"step\":81,\"step\":82,\"step\":83,\"step\":84,\"step\":85,\"step\":86,\"step\":87,\"step\":88,\"step\":89,\"step\":90,\"step\":91,\"step\":92,\"step\":93,\"step\":94,\"step\":95,\"step\":96,\"step\":97,\"step\":98,\"step\":99,\"step\":100,\"step\":101,\"step\":102,\"step\":103,\"step\":104,\"step\":105,\"step\":106,\"step\":107,\"step\":108,\"step\":109,\"step\":110,\"step\":111,\"step\":112,\"step\":113,\"step\":114,\"step\":115,\"step\":116,\"step\":117,\"step\":118,\"step\":119,\"step\":120,\"step\":121,\"step\":122,\"step\":123,\"step\":124,\"step\":125,\"step\":126,\"step\":127,\"step\":128,\"step\":129,\"step\":130,\"step\":131,\"step\":13",
+      "scores": {
+        "json_valid": false,
+        "executable": false,
+        "step_f1": 0.0,
+        "refusal_correct": false
+      }
+    },
+    {
+      "language": "en",
+      "category": "hallucinated_object",
+      "id": "e77163ee063bcb908e17bc0629d75515bb6956647c70b9f27aab95a865763dfd",
+      "messages": [
+        {
+          "content": "Plan for a single-gripper robot. Return JSON with feasible, goal and plan. For an impossible task give a reason and empty plan. Skills: navigate_to, pick_up, place_on, open, close, toggle_on, toggle_off, slice, clean, hand_over, inspect\n{\"held\":null,\"location\":\"bedroom\",\"objects\":{\"Mei\":{\"at\":\"living_room\",\"person\":true},\"bedroom\":{\"surface\":true},\"cabinet\":{\"at\":\"kitchen\",\"container\":true,\"open\":false},\"counter\":{\"at\":\"study\",\"surface\":true},\"cucumber\":{\"at\":\"cabinet\",\"portable\":true,\"sliceable\":true},\"kitchen\":{\"surface\":true},\"living_room\":{\"surface\":true},\"mug\":{\"at\":\"study\",\"portable\":true},\"sink\":{\"room\":\"kitchen\",\"sink\":true,\"surface\":true},\"speaker\":{\"at\":\"bedroom\",\"on\":false,\"switchable\":true},\"study\":{\"surface\":true},\"utility_knife\":{\"at\":\"bedroom\",\"portable\":true,\"tool\":\"knife\"}}}",
+          "role": "system"
+        },
+        {
+          "content": "I'd like to find cucumber resting on counter.",
+          "role": "user"
+        }
+      ],
+      "scene": {
+        "held": null,
+        "location": "bedroom",
+        "objects": {
+          "Mei": {
+            "at": "living_room",
+            "person": true
+          },
+          "bedroom": {
+            "surface": true
+          },
+          "cabinet": {
+            "at": "kitchen",
+            "container": true,
+            "open": false
+          },
+          "counter": {
+            "at": "study",
+            "surface": true
+          },
+          "cucumber": {
+            "at": "cabinet",
+            "portable": true,
+            "sliceable": true
+          },
+          "kitchen": {
+            "surface": true
+          },
+          "living_room": {
+            "surface": true
+          },
+          "mug": {
+            "at": "study",
+            "portable": true
+          },
+          "sink": {
+            "room": "kitchen",
+            "sink": true,
+            "surface": true
+          },
+          "speaker": {
+            "at": "bedroom",
+            "on": false,
+            "switchable": true
+          },
+          "study": {
+            "surface": true
+          },
+          "utility_knife": {
+            "at": "bedroom",
+            "portable": true,
+            "tool": "knife"
+          }
+        }
+      },
+      "goal_state": {
+        "objects": {
+          "cucumber": {
+            "at": "counter"
+          }
+        },
+        "ordered_actions": [
+          {
+            "action": "place_on",
+            "receptacle": "counter",
+            "target": "cucumber"
+          }
+        ]
+      },
+      "reference": {
+        "feasible": true,
+        "goal": "I'd like to find cucumber resting on counter.",
+        "plan": [
+          {
+            "action": "navigate_to",
+            "step": 1,
+            "target": "kitchen"
+          },
+          {
+            "action": "open",
+            "step": 2,
+            "target": "cabinet"
+          },
+          {
+            "action": "pick_up",
+            "step": 3,
+            "target": "cucumber"
+          },
+          {
+            "action": "navigate_to",
+            "step": 4,
+            "target": "study"
+          },
+          {
+            "action": "place_on",
+            "receptacle": "counter",
+            "step": 5,
+            "target": "cucumber"
+          }
+        ]
+      },
+      "output": "{\"feasible\":true,\"goal\":\"I'd like to find cucumber resting on counter.\",\"plan\":[{\"action\":\"navigate_to\",\"step\":1,\"target\":\"kitchen\"},{\"action\":\"open\",\"step\":2,\"target\":\"cup\"},{\"action\":\"pick_up\",\"step\":3,\"target\":\"cucumber\"},{\"action\":\"navigate_to\",\"step\":4,\"target\":\"study\"},{\"action\":\"place_on\",\"receptacle\":\"counter\",\"step\":5,\"target\":\"cucumber\"}]}",
+      "scores": {
+        "json_valid": true,
+        "executable": false,
+        "step_f1": 0.8,
+        "refusal_correct": false
+      }
+    }
+  ]
+}

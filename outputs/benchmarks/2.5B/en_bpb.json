@@ -1,0 +1,19 @@
+{
+  "model": "2.5B",
+  "task": "en_bpb",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "1751ae06dc6bba4dbc44f6a393dc358f454633b3a0cb29c0b51a4b1146acfc8a",
+    "en_bpb",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "58fd3c74dcaa0f5187fffec87ab20d37346eeb8bc0fb5954085ba7c4d7146f5b"
+  ],
+  "value": 0.9563357852284802,
+  "total_nll": 29286746.260253906,
+  "bytes": 44180971,
+  "documents": 9552
+}

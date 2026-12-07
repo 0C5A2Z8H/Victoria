@@ -1,0 +1,34 @@
+{
+  "model": "SmolLM-360M",
+  "task": "lambada_openai",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "59f7ef243ee09a72cbc14cb054393a3e3b771d41",
+    "lambada_openai",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "900124bf3b8235c6daf21033af9948b3f07346c4"
+  ],
+  "value": 0.45565689889384825,
+  "n_samples": {
+    "lambada_openai": {
+      "original": 5153,
+      "effective": 5153
+    }
+  },
+  "results": {
+    "lambada_openai": {
+      "name": "lambada_openai",
+      "alias": "lambada_openai",
+      "sample_len": 5153,
+      "perplexity,none": 16.257573748863894,
+      "perplexity_stderr,none": "N/A",
+      "acc,none": 0.45565689889384825,
+      "acc_stderr,none": "N/A"
+    }
+  },
+  "groups": {}
+}

@@ -1,0 +1,32 @@
+{
+  "model": "5B",
+  "task": "winogrande",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "d01f4a8737790fe3eb57a4ffeb023daaa0a2cb195403ccc67f18d1969cc903f7",
+    "winogrande",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "01e74176c63542e6b0bcb004dcdea22d94fb67b5"
+  ],
+  "value": 0.516179952644041,
+  "n_samples": {
+    "winogrande": {
+      "original": 1267,
+      "effective": 1267
+    }
+  },
+  "results": {
+    "winogrande": {
+      "name": "winogrande",
+      "alias": "winogrande",
+      "sample_len": 1267,
+      "acc,none": 0.516179952644041,
+      "acc_stderr,none": "N/A"
+    }
+  },
+  "groups": {}
+}

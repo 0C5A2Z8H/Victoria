@@ -1,0 +1,19 @@
+{
+  "model": "SmolLM-360M",
+  "task": "en_bpb",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "59f7ef243ee09a72cbc14cb054393a3e3b771d41",
+    "en_bpb",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "58fd3c74dcaa0f5187fffec87ab20d37346eeb8bc0fb5954085ba7c4d7146f5b"
+  ],
+  "value": 0.766490395058864,
+  "total_nll": 23472937.0768528,
+  "bytes": 44180971,
+  "documents": 9552
+}

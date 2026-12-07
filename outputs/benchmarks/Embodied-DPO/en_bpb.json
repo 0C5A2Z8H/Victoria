@@ -1,0 +1,19 @@
+{
+  "model": "Embodied-DPO",
+  "task": "en_bpb",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "6da1129de9c48560fcb8859a983c4bae5dc1c0dd123fb64bdb16784ff9d8804b",
+    "en_bpb",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "58fd3c74dcaa0f5187fffec87ab20d37346eeb8bc0fb5954085ba7c4d7146f5b"
+  ],
+  "value": 0.8910147698581747,
+  "total_nll": 27286361.00628662,
+  "bytes": 44180971,
+  "documents": 9552
+}

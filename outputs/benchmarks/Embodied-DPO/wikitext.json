@@ -1,0 +1,36 @@
+{
+  "model": "Embodied-DPO",
+  "task": "wikitext",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "6da1129de9c48560fcb8859a983c4bae5dc1c0dd123fb64bdb16784ff9d8804b",
+    "wikitext",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "647234772b9554e208af6c826f23b99e3cac88c8"
+  ],
+  "value": 29.469478107929575,
+  "n_samples": {
+    "wikitext": {
+      "original": 62,
+      "effective": 62
+    }
+  },
+  "results": {
+    "wikitext": {
+      "name": "wikitext",
+      "alias": "wikitext",
+      "sample_len": 62,
+      "word_perplexity,none": 29.469478107929575,
+      "word_perplexity_stderr,none": "N/A",
+      "byte_perplexity,none": 1.88269509947111,
+      "byte_perplexity_stderr,none": "N/A",
+      "bits_per_byte,none": 0.9127993758958458,
+      "bits_per_byte_stderr,none": "N/A"
+    }
+  },
+  "groups": {}
+}

@@ -1,0 +1,54 @@
+{
+  "checkpoint": "checkpoints/soup/final_soup_weighted.pt",
+  "device": "cuda",
+  "speed": {
+    "uncached": {
+      "prefill_tokens_s": 3755.8327965922545,
+      "decode_tokens_s": 33.31484849478795,
+      "peak_vram_bytes": 1271328768,
+      "prefill_tokens": 116,
+      "decode_tokens": 128
+    },
+    "cached": {
+      "prefill_tokens_s": 3905.1082840328795,
+      "decode_tokens_s": 34.55443917053241,
+      "peak_vram_bytes": 1252181504,
+      "prefill_tokens": 116,
+      "decode_tokens": 128
+    }
+  },
+  "rope": {
+    "2048": {
+      "en": {
+        "tokens": 9995930,
+        "bytes": 44180971,
+        "loss": 2.6412348687243834,
+        "ppl": 14.030518763368972,
+        "bpb": 0.8621235542509419
+      },
+      "zh": {
+        "tokens": 9992683,
+        "bytes": 42125446,
+        "loss": 2.9702622397089202,
+        "ppl": 19.497031821637258,
+        "bpb": 1.0164989434787042
+      }
+    },
+    "4096": {
+      "en": {
+        "tokens": 9995930,
+        "bytes": 44180971,
+        "loss": 3.1980243990554156,
+        "ppl": 24.48411155098856,
+        "bpb": 1.043864820256011
+      },
+      "zh": {
+        "tokens": 9992683,
+        "bytes": 42125446,
+        "loss": 4.025743432172446,
+        "ppl": 56.02194181796765,
+        "bpb": 1.3777113316165133
+      }
+    }
+  }
+}

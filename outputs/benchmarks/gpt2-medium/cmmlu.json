@@ -1,0 +1,919 @@
+{
+  "model": "gpt2-medium",
+  "task": "cmmlu",
+  "shots": 5,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "6dcaa7a952f72f9298047fd5137cd6e4f05f41da",
+    "cmmlu",
+    5,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "efcc940752ea4a1ea94d2727f11f83858d64fc8e"
+  ],
+  "value": 0.2518563287860473,
+  "n_samples": {
+    "cmmlu_agronomy": {
+      "original": 169,
+      "effective": 169
+    },
+    "cmmlu_anatomy": {
+      "original": 148,
+      "effective": 148
+    },
+    "cmmlu_ancient_chinese": {
+      "original": 164,
+      "effective": 164
+    },
+    "cmmlu_arts": {
+      "original": 160,
+      "effective": 160
+    },
+    "cmmlu_astronomy": {
+      "original": 165,
+      "effective": 165
+    },
+    "cmmlu_business_ethics": {
+      "original": 209,
+      "effective": 209
+    },
+    "cmmlu_chinese_civil_service_exam": {
+      "original": 160,
+      "effective": 160
+    },
+    "cmmlu_chinese_driving_rule": {
+      "original": 131,
+      "effective": 131
+    },
+    "cmmlu_chinese_food_culture": {
+      "original": 136,
+      "effective": 136
+    },
+    "cmmlu_chinese_foreign_policy": {
+      "original": 107,
+      "effective": 107
+    },
+    "cmmlu_chinese_history": {
+      "original": 323,
+      "effective": 323
+    },
+    "cmmlu_chinese_literature": {
+      "original": 204,
+      "effective": 204
+    },
+    "cmmlu_chinese_teacher_qualification": {
+      "original": 179,
+      "effective": 179
+    },
+    "cmmlu_clinical_knowledge": {
+      "original": 237,
+      "effective": 237
+    },
+    "cmmlu_college_actuarial_science": {
+      "original": 106,
+      "effective": 106
+    },
+    "cmmlu_college_education": {
+      "original": 107,
+      "effective": 107
+    },
+    "cmmlu_college_engineering_hydrology": {
+      "original": 106,
+      "effective": 106
+    },
+    "cmmlu_college_law": {
+      "original": 108,
+      "effective": 108
+    },
+    "cmmlu_college_mathematics": {
+      "original": 105,
+      "effective": 105
+    },
+    "cmmlu_college_medical_statistics": {
+      "original": 106,
+      "effective": 106
+    },
+    "cmmlu_college_medicine": {
+      "original": 273,
+      "effective": 273
+    },
+    "cmmlu_computer_science": {
+      "original": 204,
+      "effective": 204
+    },
+    "cmmlu_computer_security": {
+      "original": 171,
+      "effective": 171
+    },
+    "cmmlu_conceptual_physics": {
+      "original": 147,
+      "effective": 147
+    },
+    "cmmlu_construction_project_management": {
+      "original": 139,
+      "effective": 139
+    },
+    "cmmlu_economics": {
+      "original": 159,
+      "effective": 159
+    },
+    "cmmlu_education": {
+      "original": 163,
+      "effective": 163
+    },
+    "cmmlu_electrical_engineering": {
+      "original": 172,
+      "effective": 172
+    },
+    "cmmlu_elementary_chinese": {
+      "original": 252,
+      "effective": 252
+    },
+    "cmmlu_elementary_commonsense": {
+      "original": 198,
+      "effective": 198
+    },
+    "cmmlu_elementary_information_and_technology": {
+      "original": 238,
+      "effective": 238
+    },
+    "cmmlu_elementary_mathematics": {
+      "original": 230,
+      "effective": 230
+    },
+    "cmmlu_ethnology": {
+      "original": 135,
+      "effective": 135
+    },
+    "cmmlu_food_science": {
+      "original": 143,
+      "effective": 143
+    },
+    "cmmlu_genetics": {
+      "original": 176,
+      "effective": 176
+    },
+    "cmmlu_global_facts": {
+      "original": 149,
+      "effective": 149
+    },
+    "cmmlu_high_school_biology": {
+      "original": 169,
+      "effective": 169
+    },
+    "cmmlu_high_school_chemistry": {
+      "original": 132,
+      "effective": 132
+    },
+    "cmmlu_high_school_geography": {
+      "original": 118,
+      "effective": 118
+    },
+    "cmmlu_high_school_mathematics": {
+      "original": 164,
+      "effective": 164
+    },
+    "cmmlu_high_school_physics": {
+      "original": 110,
+      "effective": 110
+    },
+    "cmmlu_high_school_politics": {
+      "original": 143,
+      "effective": 143
+    },
+    "cmmlu_human_sexuality": {
+      "original": 126,
+      "effective": 126
+    },
+    "cmmlu_international_law": {
+      "original": 185,
+      "effective": 185
+    },
+    "cmmlu_journalism": {
+      "original": 172,
+      "effective": 172
+    },
+    "cmmlu_jurisprudence": {
+      "original": 411,
+      "effective": 411
+    },
+    "cmmlu_legal_and_moral_basis": {
+      "original": 214,
+      "effective": 214
+    },
+    "cmmlu_logical": {
+      "original": 123,
+      "effective": 123
+    },
+    "cmmlu_machine_learning": {
+      "original": 122,
+      "effective": 122
+    },
+    "cmmlu_management": {
+      "original": 210,
+      "effective": 210
+    },
+    "cmmlu_marketing": {
+      "original": 180,
+      "effective": 180
+    },
+    "cmmlu_marxist_theory": {
+      "original": 189,
+      "effective": 189
+    },
+    "cmmlu_modern_chinese": {
+      "original": 116,
+      "effective": 116
+    },
+    "cmmlu_nutrition": {
+      "original": 145,
+      "effective": 145
+    },
+    "cmmlu_philosophy": {
+      "original": 105,
+      "effective": 105
+    },
+    "cmmlu_professional_accounting": {
+      "original": 175,
+      "effective": 175
+    },
+    "cmmlu_professional_law": {
+      "original": 211,
+      "effective": 211
+    },
+    "cmmlu_professional_medicine": {
+      "original": 376,
+      "effective": 376
+    },
+    "cmmlu_professional_psychology": {
+      "original": 232,
+      "effective": 232
+    },
+    "cmmlu_public_relations": {
+      "original": 174,
+      "effective": 174
+    },
+    "cmmlu_security_study": {
+      "original": 135,
+      "effective": 135
+    },
+    "cmmlu_sociology": {
+      "original": 226,
+      "effective": 226
+    },
+    "cmmlu_sports_science": {
+      "original": 165,
+      "effective": 165
+    },
+    "cmmlu_traditional_chinese_medicine": {
+      "original": 185,
+      "effective": 185
+    },
+    "cmmlu_virology": {
+      "original": 169,
+      "effective": 169
+    },
+    "cmmlu_world_history": {
+      "original": 161,
+      "effective": 161
+    },
+    "cmmlu_world_religions": {
+      "original": 160,
+      "effective": 160
+    }
+  },
+  "results": {
+    "cmmlu_agronomy": {
+      "name": "cmmlu_agronomy",
+      "alias": "cmmlu_agronomy",
+      "sample_len": 169,
+      "acc,none": 0.2603550295857988,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2603550295857988,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_anatomy": {
+      "name": "cmmlu_anatomy",
+      "alias": "cmmlu_anatomy",
+      "sample_len": 148,
+      "acc,none": 0.30405405405405406,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.30405405405405406,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_ancient_chinese": {
+      "name": "cmmlu_ancient_chinese",
+      "alias": "cmmlu_ancient_chinese",
+      "sample_len": 164,
+      "acc,none": 0.23780487804878048,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.23780487804878048,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_arts": {
+      "name": "cmmlu_arts",
+      "alias": "cmmlu_arts",
+      "sample_len": 160,
+      "acc,none": 0.2375,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2375,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_astronomy": {
+      "name": "cmmlu_astronomy",
+      "alias": "cmmlu_astronomy",
+      "sample_len": 165,
+      "acc,none": 0.24848484848484848,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.24848484848484848,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_business_ethics": {
+      "name": "cmmlu_business_ethics",
+      "alias": "cmmlu_business_ethics",
+      "sample_len": 209,
+      "acc,none": 0.22966507177033493,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.22966507177033493,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_chinese_civil_service_exam": {
+      "name": "cmmlu_chinese_civil_service_exam",
+      "alias": "cmmlu_chinese_civil_service_exam",
+      "sample_len": 160,
+      "acc,none": 0.2375,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2375,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_chinese_driving_rule": {
+      "name": "cmmlu_chinese_driving_rule",
+      "alias": "cmmlu_chinese_driving_rule",
+      "sample_len": 131,
+      "acc,none": 0.2595419847328244,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2595419847328244,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_chinese_food_culture": {
+      "name": "cmmlu_chinese_food_culture",
+      "alias": "cmmlu_chinese_food_culture",
+      "sample_len": 136,
+      "acc,none": 0.25,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.25,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_chinese_foreign_policy": {
+      "name": "cmmlu_chinese_foreign_policy",
+      "alias": "cmmlu_chinese_foreign_policy",
+      "sample_len": 107,
+      "acc,none": 0.2523364485981308,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2523364485981308,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_chinese_history": {
+      "name": "cmmlu_chinese_history",
+      "alias": "cmmlu_chinese_history",
+      "sample_len": 323,
+      "acc,none": 0.2260061919504644,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2260061919504644,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_chinese_literature": {
+      "name": "cmmlu_chinese_literature",
+      "alias": "cmmlu_chinese_literature",
+      "sample_len": 204,
+      "acc,none": 0.27450980392156865,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.27450980392156865,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_chinese_teacher_qualification": {
+      "name": "cmmlu_chinese_teacher_qualification",
+      "alias": "cmmlu_chinese_teacher_qualification",
+      "sample_len": 179,
+      "acc,none": 0.25139664804469275,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.25139664804469275,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_clinical_knowledge": {
+      "name": "cmmlu_clinical_knowledge",
+      "alias": "cmmlu_clinical_knowledge",
+      "sample_len": 237,
+      "acc,none": 0.25316455696202533,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.25316455696202533,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_college_actuarial_science": {
+      "name": "cmmlu_college_actuarial_science",
+      "alias": "cmmlu_college_actuarial_science",
+      "sample_len": 106,
+      "acc,none": 0.29245283018867924,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.29245283018867924,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_college_education": {
+      "name": "cmmlu_college_education",
+      "alias": "cmmlu_college_education",
+      "sample_len": 107,
+      "acc,none": 0.3177570093457944,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.3177570093457944,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_college_engineering_hydrology": {
+      "name": "cmmlu_college_engineering_hydrology",
+      "alias": "cmmlu_college_engineering_hydrology",
+      "sample_len": 106,
+      "acc,none": 0.29245283018867924,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.29245283018867924,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_college_law": {
+      "name": "cmmlu_college_law",
+      "alias": "cmmlu_college_law",
+      "sample_len": 108,
+      "acc,none": 0.32407407407407407,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.32407407407407407,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_college_mathematics": {
+      "name": "cmmlu_college_mathematics",
+      "alias": "cmmlu_college_mathematics",
+      "sample_len": 105,
+      "acc,none": 0.22857142857142856,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.22857142857142856,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_college_medical_statistics": {
+      "name": "cmmlu_college_medical_statistics",
+      "alias": "cmmlu_college_medical_statistics",
+      "sample_len": 106,
+      "acc,none": 0.19811320754716982,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.19811320754716982,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_college_medicine": {
+      "name": "cmmlu_college_medicine",
+      "alias": "cmmlu_college_medicine",
+      "sample_len": 273,
+      "acc,none": 0.23809523809523808,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.23809523809523808,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_computer_science": {
+      "name": "cmmlu_computer_science",
+      "alias": "cmmlu_computer_science",
+      "sample_len": 204,
+      "acc,none": 0.2647058823529412,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2647058823529412,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_computer_security": {
+      "name": "cmmlu_computer_security",
+      "alias": "cmmlu_computer_security",
+      "sample_len": 171,
+      "acc,none": 0.25146198830409355,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.25146198830409355,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_conceptual_physics": {
+      "name": "cmmlu_conceptual_physics",
+      "alias": "cmmlu_conceptual_physics",
+      "sample_len": 147,
+      "acc,none": 0.24489795918367346,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.24489795918367346,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_construction_project_management": {
+      "name": "cmmlu_construction_project_management",
+      "alias": "cmmlu_construction_project_management",
+      "sample_len": 139,
+      "acc,none": 0.22302158273381295,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.22302158273381295,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_economics": {
+      "name": "cmmlu_economics",
+      "alias": "cmmlu_economics",
+      "sample_len": 159,
+      "acc,none": 0.24528301886792453,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.24528301886792453,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_education": {
+      "name": "cmmlu_education",
+      "alias": "cmmlu_education",
+      "sample_len": 163,
+      "acc,none": 0.26380368098159507,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.26380368098159507,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_electrical_engineering": {
+      "name": "cmmlu_electrical_engineering",
+      "alias": "cmmlu_electrical_engineering",
+      "sample_len": 172,
+      "acc,none": 0.25,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.25,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_elementary_chinese": {
+      "name": "cmmlu_elementary_chinese",
+      "alias": "cmmlu_elementary_chinese",
+      "sample_len": 252,
+      "acc,none": 0.28174603174603174,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.28174603174603174,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_elementary_commonsense": {
+      "name": "cmmlu_elementary_commonsense",
+      "alias": "cmmlu_elementary_commonsense",
+      "sample_len": 198,
+      "acc,none": 0.2676767676767677,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2676767676767677,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_elementary_information_and_technology": {
+      "name": "cmmlu_elementary_information_and_technology",
+      "alias": "cmmlu_elementary_information_and_technology",
+      "sample_len": 238,
+      "acc,none": 0.27310924369747897,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.27310924369747897,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_elementary_mathematics": {
+      "name": "cmmlu_elementary_mathematics",
+      "alias": "cmmlu_elementary_mathematics",
+      "sample_len": 230,
+      "acc,none": 0.2565217391304348,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2565217391304348,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_ethnology": {
+      "name": "cmmlu_ethnology",
+      "alias": "cmmlu_ethnology",
+      "sample_len": 135,
+      "acc,none": 0.24444444444444444,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.24444444444444444,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_food_science": {
+      "name": "cmmlu_food_science",
+      "alias": "cmmlu_food_science",
+      "sample_len": 143,
+      "acc,none": 0.23776223776223776,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.23776223776223776,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_genetics": {
+      "name": "cmmlu_genetics",
+      "alias": "cmmlu_genetics",
+      "sample_len": 176,
+      "acc,none": 0.24431818181818182,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.24431818181818182,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_global_facts": {
+      "name": "cmmlu_global_facts",
+      "alias": "cmmlu_global_facts",
+      "sample_len": 149,
+      "acc,none": 0.2483221476510067,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2483221476510067,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_high_school_biology": {
+      "name": "cmmlu_high_school_biology",
+      "alias": "cmmlu_high_school_biology",
+      "sample_len": 169,
+      "acc,none": 0.2603550295857988,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2603550295857988,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_high_school_chemistry": {
+      "name": "cmmlu_high_school_chemistry",
+      "alias": "cmmlu_high_school_chemistry",
+      "sample_len": 132,
+      "acc,none": 0.23484848484848486,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.23484848484848486,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_high_school_geography": {
+      "name": "cmmlu_high_school_geography",
+      "alias": "cmmlu_high_school_geography",
+      "sample_len": 118,
+      "acc,none": 0.2033898305084746,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2033898305084746,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_high_school_mathematics": {
+      "name": "cmmlu_high_school_mathematics",
+      "alias": "cmmlu_high_school_mathematics",
+      "sample_len": 164,
+      "acc,none": 0.25,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.25,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_high_school_physics": {
+      "name": "cmmlu_high_school_physics",
+      "alias": "cmmlu_high_school_physics",
+      "sample_len": 110,
+      "acc,none": 0.2545454545454545,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2545454545454545,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_high_school_politics": {
+      "name": "cmmlu_high_school_politics",
+      "alias": "cmmlu_high_school_politics",
+      "sample_len": 143,
+      "acc,none": 0.2517482517482518,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2517482517482518,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_human_sexuality": {
+      "name": "cmmlu_human_sexuality",
+      "alias": "cmmlu_human_sexuality",
+      "sample_len": 126,
+      "acc,none": 0.1984126984126984,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.1984126984126984,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_international_law": {
+      "name": "cmmlu_international_law",
+      "alias": "cmmlu_international_law",
+      "sample_len": 185,
+      "acc,none": 0.2864864864864865,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2864864864864865,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_journalism": {
+      "name": "cmmlu_journalism",
+      "alias": "cmmlu_journalism",
+      "sample_len": 172,
+      "acc,none": 0.25,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.25,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_jurisprudence": {
+      "name": "cmmlu_jurisprudence",
+      "alias": "cmmlu_jurisprudence",
+      "sample_len": 411,
+      "acc,none": 0.25304136253041365,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.25304136253041365,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_legal_and_moral_basis": {
+      "name": "cmmlu_legal_and_moral_basis",
+      "alias": "cmmlu_legal_and_moral_basis",
+      "sample_len": 214,
+      "acc,none": 0.26635514018691586,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.26635514018691586,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_logical": {
+      "name": "cmmlu_logical",
+      "alias": "cmmlu_logical",
+      "sample_len": 123,
+      "acc,none": 0.2601626016260163,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2601626016260163,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_machine_learning": {
+      "name": "cmmlu_machine_learning",
+      "alias": "cmmlu_machine_learning",
+      "sample_len": 122,
+      "acc,none": 0.22131147540983606,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.22131147540983606,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_management": {
+      "name": "cmmlu_management",
+      "alias": "cmmlu_management",
+      "sample_len": 210,
+      "acc,none": 0.22857142857142856,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.22857142857142856,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_marketing": {
+      "name": "cmmlu_marketing",
+      "alias": "cmmlu_marketing",
+      "sample_len": 180,
+      "acc,none": 0.25,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.25,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_marxist_theory": {
+      "name": "cmmlu_marxist_theory",
+      "alias": "cmmlu_marxist_theory",
+      "sample_len": 189,
+      "acc,none": 0.2222222222222222,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2222222222222222,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_modern_chinese": {
+      "name": "cmmlu_modern_chinese",
+      "alias": "cmmlu_modern_chinese",
+      "sample_len": 116,
+      "acc,none": 0.2413793103448276,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2413793103448276,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_nutrition": {
+      "name": "cmmlu_nutrition",
+      "alias": "cmmlu_nutrition",
+      "sample_len": 145,
+      "acc,none": 0.2620689655172414,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2620689655172414,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_philosophy": {
+      "name": "cmmlu_philosophy",
+      "alias": "cmmlu_philosophy",
+      "sample_len": 105,
+      "acc,none": 0.23809523809523808,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.23809523809523808,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_professional_accounting": {
+      "name": "cmmlu_professional_accounting",
+      "alias": "cmmlu_professional_accounting",
+      "sample_len": 175,
+      "acc,none": 0.28,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.28,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_professional_law": {
+      "name": "cmmlu_professional_law",
+      "alias": "cmmlu_professional_law",
+      "sample_len": 211,
+      "acc,none": 0.23696682464454977,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.23696682464454977,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_professional_medicine": {
+      "name": "cmmlu_professional_medicine",
+      "alias": "cmmlu_professional_medicine",
+      "sample_len": 376,
+      "acc,none": 0.2579787234042553,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2579787234042553,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_professional_psychology": {
+      "name": "cmmlu_professional_psychology",
+      "alias": "cmmlu_professional_psychology",
+      "sample_len": 232,
+      "acc,none": 0.2543103448275862,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2543103448275862,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_public_relations": {
+      "name": "cmmlu_public_relations",
+      "alias": "cmmlu_public_relations",
+      "sample_len": 174,
+      "acc,none": 0.25287356321839083,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.25287356321839083,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_security_study": {
+      "name": "cmmlu_security_study",
+      "alias": "cmmlu_security_study",
+      "sample_len": 135,
+      "acc,none": 0.2222222222222222,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2222222222222222,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_sociology": {
+      "name": "cmmlu_sociology",
+      "alias": "cmmlu_sociology",
+      "sample_len": 226,
+      "acc,none": 0.252212389380531,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.252212389380531,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_sports_science": {
+      "name": "cmmlu_sports_science",
+      "alias": "cmmlu_sports_science",
+      "sample_len": 165,
+      "acc,none": 0.24848484848484848,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.24848484848484848,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_traditional_chinese_medicine": {
+      "name": "cmmlu_traditional_chinese_medicine",
+      "alias": "cmmlu_traditional_chinese_medicine",
+      "sample_len": 185,
+      "acc,none": 0.25405405405405407,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.25405405405405407,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_virology": {
+      "name": "cmmlu_virology",
+      "alias": "cmmlu_virology",
+      "sample_len": 169,
+      "acc,none": 0.25443786982248523,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.25443786982248523,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_world_history": {
+      "name": "cmmlu_world_history",
+      "alias": "cmmlu_world_history",
+      "sample_len": 161,
+      "acc,none": 0.2484472049689441,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2484472049689441,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu_world_religions": {
+      "name": "cmmlu_world_religions",
+      "alias": "cmmlu_world_religions",
+      "sample_len": 160,
+      "acc,none": 0.2625,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2625,
+      "acc_norm_stderr,none": "N/A"
+    },
+    "cmmlu": {
+      "alias": "cmmlu",
+      "name": "cmmlu",
+      "sample_len": 11582,
+      "acc,none": 0.2518563287860473,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2518563287860473,
+      "acc_norm_stderr,none": "N/A",
+      "sample_count": {
+        "acc,none": 11582,
+        "acc_norm,none": 11582
+      }
+    }
+  },
+  "groups": {
+    "cmmlu": {
+      "alias": "cmmlu",
+      "name": "cmmlu",
+      "sample_len": 11582,
+      "acc,none": 0.2518563287860473,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.2518563287860473,
+      "acc_norm_stderr,none": "N/A",
+      "sample_count": {
+        "acc,none": 11582,
+        "acc_norm,none": 11582
+      }
+    }
+  }
+}

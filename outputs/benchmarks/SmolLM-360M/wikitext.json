@@ -1,0 +1,36 @@
+{
+  "model": "SmolLM-360M",
+  "task": "wikitext",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "59f7ef243ee09a72cbc14cb054393a3e3b771d41",
+    "wikitext",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "647234772b9554e208af6c826f23b99e3cac88c8"
+  ],
+  "value": 19.48691671850315,
+  "n_samples": {
+    "wikitext": {
+      "original": 62,
+      "effective": 62
+    }
+  },
+  "results": {
+    "wikitext": {
+      "name": "wikitext",
+      "alias": "wikitext",
+      "sample_len": 62,
+      "word_perplexity,none": 19.48691671850315,
+      "word_perplexity_stderr,none": "N/A",
+      "byte_perplexity,none": 1.7425626944302084,
+      "byte_perplexity_stderr,none": "N/A",
+      "bits_per_byte,none": 0.8012105627315373,
+      "bits_per_byte_stderr,none": "N/A"
+    }
+  },
+  "groups": {}
+}

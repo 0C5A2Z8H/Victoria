@@ -1,0 +1,34 @@
+{
+  "model": "Final",
+  "task": "piqa",
+  "shots": 0,
+  "signature": [
+    "4b6df08aa551a572f2bbcab56c83675278211f747825750152a785c1b4b00741",
+    "bcb0028cb20dd970236940434784a5bbcb0ab1d213d7d2afc2b47c1e19dcf1f0",
+    "piqa",
+    0,
+    "cuda",
+    "808d4ea21f772f4cb196ed8161df3315b9dfcedfd98f42192da191cc872774c8",
+    "0.4.13",
+    "142f6d7367fd9877f0fb3b5734ea6a545f54cdd1"
+  ],
+  "value": 0.6539717083786725,
+  "n_samples": {
+    "piqa": {
+      "original": 1838,
+      "effective": 1838
+    }
+  },
+  "results": {
+    "piqa": {
+      "name": "piqa",
+      "alias": "piqa",
+      "sample_len": 1838,
+      "acc,none": 0.6719260065288357,
+      "acc_stderr,none": "N/A",
+      "acc_norm,none": 0.6539717083786725,
+      "acc_norm_stderr,none": "N/A"
+    }
+  },
+  "groups": {}
+}
