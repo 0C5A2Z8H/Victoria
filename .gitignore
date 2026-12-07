@@ -3,6 +3,7 @@ data/processed/
 checkpoints/
 outputs/tb/
 outputs/logs/
+outputs/benchmarks/.lock
 .cache/
 .superpowers/
 .venv/

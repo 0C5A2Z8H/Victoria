@@ -115,3 +115,37 @@ def test_report_uses_tensorboard_wall_clock_for_elapsed_time(tmp_path):
         for when in (100, 3700):
             writer.write(Event(wall_time=when, step=1).SerializeToString())
     assert elapsed_hours(tmp_path) == 1.0
+
+
+def test_report_uses_last_non_null_rolling_tokens_s(tmp_path):
+    from scripts.generate_final_report import generate_report
+
+    log_dir = tmp_path / "outputs/logs"
+    log_dir.mkdir(parents=True)
+    (log_dir / "pretrain_main.jsonl").write_text(
+        "\n".join(
+            [
+                json.dumps(
+                    {
+                        "event": "train",
+                        "tokens_seen": 1000,
+                        "phase": "B",
+                        "rolling_tokens_s": 20311.0,
+                        "seconds": 1.0,
+                    }
+                ),
+                json.dumps(
+                    {
+                        "event": "train",
+                        "tokens_seen": 1100,
+                        "phase": "B",
+                        "rolling_tokens_s": None,
+                        "seconds": 0.5,
+                    }
+                ),
+            ]
+        )
+        + "\n"
+    )
+    summary = generate_report(tmp_path)
+    assert summary["specifications"]["rolling_tokens_s"] == 20311.0

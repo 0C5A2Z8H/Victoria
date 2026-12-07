@@ -111,7 +111,14 @@ def collect(root):
         "tokens_seen": last.get("tokens_seen"),
         "phase": last.get("phase"),
         "elapsed_hours": elapsed_hours(output / "tb/pretrain"),
-        "rolling_tokens_s": last.get("rolling_tokens_s"),
+        "rolling_tokens_s": next(
+            (
+                r["rolling_tokens_s"]
+                for r in reversed(train_log)
+                if r.get("rolling_tokens_s") is not None
+            ),
+            None,
+        ),
         "step_hours": sum(r["seconds"] for r in train_log) / 3600
         if train_log
         else None,
