@@ -218,8 +218,8 @@ def make_fig1() -> None:
     )
 
     # Top: SwiGLU + Output
-    draw_rbox(ax_l, 0.14, 0.835, 0.72, 0.082, "SwiGLU FFN  (d_ff = 3584)  +  残差连接", fc=C_GREEN_LIGHT, ec=C_GREEN_DARK, lw=1.0, fontsize=7.8, bold=True)
-    draw_rbox(ax_l, 0.27, 0.725, 0.46, 0.060, "Pre-RMSNorm  +  W_o 输出投影", fc="#F7F8FA", ec="#555A64", lw=0.9, fontsize=7.6)
+    draw_rbox(ax_l, 0.14, 0.835, 0.72, 0.082, "SwiGLU FFN  (d_ff = 3584)  +  残差连接", fc=C_GREEN_LIGHT, ec=C_GREEN_DARK, lw=1.0, fontsize=7.6, bold=True)
+    draw_rbox(ax_l, 0.18, 0.725, 0.64, 0.060, "Pre-RMSNorm  +  W_o 输出投影", fc="#F7F8FA", ec="#555A64", lw=0.9, fontsize=7.5)
     draw_rbox(ax_l, 0.34, 0.618, 0.32, 0.058, "Concat (20 头)", fc=C_CREAM, ec=C_CREAM_DARK, lw=0.95, fontsize=7.8, bold=True)
 
     # Stacked SDPA box with subtle depth layers
@@ -272,15 +272,15 @@ def make_fig1() -> None:
     # Bottom input pill (generous clearance below Query/Key/Value sublabels)
     draw_rbox(
         ax_l,
-        0.07,
+        0.04,
         -0.025,
-        0.86,
+        0.92,
         0.058,
         "Pre-RMSNorm  ←  Tied Embedding (V = 49,152, d = 1280)",
         fc=C_PEACH_LIGHT,
         ec=C_PEACH_DARK,
         lw=0.9,
-        fontsize=7.0,
+        fontsize=6.8,
         bold=True,
     )
 
