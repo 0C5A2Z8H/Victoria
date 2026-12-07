@@ -1,9 +1,9 @@
 % !TEX program = xelatex
-% Victoria-594M Coursework HW3 Technical Report — NeurIPS Single-Column Chinese XeLaTeX Style
+% Victoria-594M 技术报告 — NeurIPS 单栏中文学术论文样式
 \documentclass[10.5pt,a4paper]{article}
 
 % ==============================================================================
-% 可快速替换的作者与资源链接宏
+% 作者与开源资源信息
 % ==============================================================================
 \newcommand{\AuthorName}{赵英翔}
 \newcommand{\AuthorID}{1120240616}
@@ -15,7 +15,7 @@
 \newcommand{\HFBaseURL}{https://huggingface.co/Leon-Zhao408/Victoria-594M-Base}
 
 % ==============================================================================
-% 字体与中英文排版（XeLaTeX + ctex + 思源宋体/黑体 + Liberation Serif）
+% 字体与中英文学术排版（XeLaTeX + ctex）
 % ==============================================================================
 \usepackage[UTF8,heading=true,scheme=plain,fontset=none]{ctex}
 \setCJKmainfont[ItalicFont={Noto Sans CJK SC}]{Noto Serif CJK SC}
@@ -28,15 +28,14 @@
 \renewcommand{\tablename}{表}
 \renewcommand{\refname}{参考文献}
 
-% NeurIPS 单栏版面几何与微调
 \usepackage[a4paper,left=2.35cm,right=2.35cm,top=2.25cm,bottom=2.25cm,headheight=14pt]{geometry}
+\usepackage{indentfirst}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{makecell}
 \usepackage{array}
-\usepackage{colortbl}
 \usepackage{xcolor}
 \usepackage{caption}
 \usepackage{enumitem}
@@ -50,21 +49,17 @@
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks=true,linkcolor=accentblue,citecolor=accentblue,urlcolor=accentblue]{hyperref}
 
-% 与论文图表统一的柔和学术配色方案
 \definecolor{accentblue}{HTML}{2E5482}
-\definecolor{softtint}{HTML}{F3F6FA}
-\definecolor{softborder}{HTML}{8CA8CC}
-\definecolor{rowtint}{HTML}{F7F8FB}
-\definecolor{winhighlight}{HTML}{EDF5EE}
+\definecolor{softborder}{HTML}{C6CDD6}
 \definecolor{codebg}{HTML}{F8F9FB}
 \definecolor{mutedgray}{HTML}{555A64}
 
 \graphicspath{{figures/}}
 \setstretch{1.15}
-\setlength{\parskip}{3.5pt}
-\setlength{\parindent}{0pt}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{2.0pt}
 
-% 章节标题样式（NeurIPS 现代学术风格）
+% 章节标题样式
 \titleformat{\section}{\large\bfseries\sffamily\color{black}}{\thesection}{0.7em}{}
 \titleformat{\subsection}{\normalsize\bfseries\sffamily\color{black}}{\thesubsection}{0.6em}{}
 \titleformat{\subsubsection}{\small\bfseries\sffamily\color{accentblue}}{\thesubsubsection}{0.5em}{}
@@ -72,7 +67,6 @@
 \titlespacing*{\subsection}{0pt}{7pt plus 1.5pt minus 1pt}{2.5pt}
 \titlespacing*{\subsubsection}{0pt}{5pt plus 1pt minus 1pt}{1.5pt}
 
-% 图表标题样式
 \captionsetup{
   font=small,
   labelfont={bf,sf},
@@ -81,29 +75,18 @@
   justification=justified
 }
 
-% 页眉页脚（NeurIPS 风格顶部分隔细线）
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\sffamily\color{mutedgray}Victoria-594M：单卡从零构建双语具身规划大语言模型}
+\fancyhead[L]{\footnotesize\sffamily\color{mutedgray}Victoria：单卡从零构建 594M 双语具身规划大语言模型}
 \fancyhead[R]{\footnotesize\sffamily\color{mutedgray}\AuthorName~(\AuthorID)}
 \fancyfoot[C]{\footnotesize\thepage}
 \renewcommand{\headrulewidth}{0.45pt}
 \renewcommand{\footrulewidth}{0pt}
 
-% 紧凑列表与代码框
-\setlist[itemize]{leftmargin=1.4em,itemsep=1.5pt,topsep=2.5pt,parsep=0pt}
-\setlist[enumerate]{leftmargin=1.5em,itemsep=1.5pt,topsep=2.5pt,parsep=0pt}
+\setlist[itemize]{leftmargin=1.8em,itemsep=1.5pt,topsep=2.5pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=1.5pt,topsep=2.5pt,parsep=0pt}
 
 \tcbset{
-  insightbox/.style={
-    colback=softtint,
-    colframe=softborder,
-    boxrule=0.6pt,
-    leftrule=2.5pt,
-    arc=2pt,
-    left=7pt,right=7pt,top=5pt,bottom=5pt,
-    fonttitle=\small\bfseries\sffamily\color{accentblue}
-  },
   codebox/.style={
     colback=codebg,
     colframe=softborder,
@@ -118,21 +101,20 @@
 \thispagestyle{plain}
 
 % ==============================================================================
-% NeurIPS 标准单栏论文标题区（顶部 2.2pt 粗线 + 底部 0.8pt 细线）
+% 论文抬头（无副标题，简洁学术风格）
 % ==============================================================================
-\noindent\rule{\linewidth}{2.2pt}
-\vspace{0.35em}
+\noindent\rule{\linewidth}{2.0pt}
+\vspace{0.45em}
 \begin{center}
-  {\Large\bfseries\sffamily Victoria：单卡从零构建 594M 双语具身规划大语言模型\\[0.25em]
-  \normalsize\normalfont\color{mutedgray} 现代 Decoder-Only 架构、10.11B FP8 WSD 预训练与强 KL/NLL 锚定 DPO 对齐实证}
+  {\Large\bfseries\sffamily Victoria：单卡从零构建 594M 双语具身规划大语言模型}
 \end{center}
-\vspace{0.15em}
-\noindent\rule{\linewidth}{0.8pt}
+\vspace{0.25em}
+\noindent\rule{\linewidth}{0.75pt}
 
-\vspace{0.35em}
+\vspace{0.4em}
 \begin{center}
-  {\normalsize\bfseries \AuthorName} \quad ({\small 学号：\texttt{\AuthorID}})\quad $\cdot$ \quad {\small \AuthorClass}\\[0.15em]
-  {\small\color{mutedgray}\AuthorMajor \quad $\cdot$ \quad \CourseInfo \quad $\cdot$ \quad 2026 年 12 月 7 日}\\[0.3em]
+  {\normalsize\bfseries \AuthorName} \quad ({\small 学号：\texttt{\AuthorID}})\quad $\cdot$ \quad {\small \AuthorClass}\\[0.18em]
+  {\small\color{mutedgray}\AuthorMajor \quad $\cdot$ \quad \CourseInfo \quad $\cdot$ \quad 2026 年 12 月 7 日}\\[0.35em]
   {\footnotesize\sffamily
     \textbf{开源代码（GitHub）：}\url{\GitHubURL}\\
     \textbf{对齐权重（HuggingFace）：}\url{\HFModelURL}\\
@@ -141,22 +123,23 @@
 \end{center}
 
 % ==============================================================================
-% 摘要
+% 摘要（标准学术纯白底左右缩进，无彩框）
 % ==============================================================================
-\vspace{0.2em}
-\begin{tcolorbox}[colback=softtint,colframe=softborder,boxrule=0.55pt,arc=2pt,left=10pt,right=10pt,top=6pt,bottom=6pt]
-\begin{center}\small\bfseries\sffamily 摘\quad 要\end{center}
-\vspace{-0.3em}
-\small
-本文系统记录了在单张 NVIDIA RTX 6000D GPU 上，从零构建 594M 参数中英双语自回归大语言模型 \textbf{Victoria}（\texttt{Victoria-594M}）的完整理论梳理、系统实现与全量实证过程。在模型侧，我们实现了融合 Pre-RMSNorm、旋转位置编码（RoPE, $\theta=10^5$）、分组查询注意力（GQA 20:4）、QK-Norm、SwiGLU 与词表权重共享的现代 Decoder-Only 架构；同数据 123M 架构消融表明，该设计较经典 GPT-2 将中英文验证集 Bits/Byte（BPB）分别降低 $0.168$ 与 $0.126$，HellaSwag 与 ARC-Easy 准确率提升 $+5.5\%$ 与 $+6.3\%$。在预训练侧，我们自研 49,152 词表双语 Byte-Level BPE 分词器（中文压缩比 GPT-2 提升 $3.07\times$），经 200 步数值稳定性验证后启用 FP8 混合精度与 Liger 融合交叉熵（提速 $1.213\times$、显存降低 $25.6\%$），以 Warmup-Stable-Decay（WSD）两阶段去污染课程完成 \textbf{10.11B tokens} 全程零 NaN 预训练（$D/N_{\text{non-emb}}=19.05$，稳态 $20{,}311$ tok/s）。14 模型 $\times$ 12 任务离线基准矩阵显示，本模型以 10.1B 语料取得 EN BPB $0.852$（优于 GPT-2 Medium/Large 与 300B 语料的 Pythia-410M）、ZH BPB $1.004$（大幅领先全部 4 个英文公开基线并逼近 18T 语料的 Qwen2.5-0.5B），ARC-Easy 达 $56.2\%$。在后训练侧，经 200k 双语通用 Chat-SFT 后，我们构造含单手夹爪、容器开闭与工具前置约束的 22k 具身规划集与 500 题严格分布外（OOD）评测集，证明仅微调 $3.55\%$ 参数的 LoRA（$r=32$）在 OOD 可执行率上以 $73.72\%$ 反超全参 SFT（$70.70\%$）；进而针对在线 DPO 初期的严重崩坏（$21.16\%$），定位了概率天花板、动作分布偏置（\texttt{place\_on} 净差 $-359$）与序列和/均值梯度 $37\times$ 失衡三大根因，提出强 KL/NLL 锚定配方（$\beta=1.0, \lambda_{\text{NLL}}=10, \text{lr}=10^{-7}$），将 500 题严格 OOD 可执行率逆转至全场最高的 \textbf{74.19\%}、拒答准确率达 \textbf{98.57\%}，实现零物体幻觉、零危险执行且 9 项通用基准均值反升 $+0.12\%$。
-\end{tcolorbox}
+\vspace{0.35em}
+\begin{center}
+  {\small\bfseries\sffamily 摘\quad 要}
+\end{center}
+\vspace{-0.45em}
+\begin{quote}
+\small\setlength{\parindent}{2em}
+本文介绍了一套在单张 NVIDIA RTX 6000D GPU 上从零训练 594M 参数中英双语自回归语言模型 \textbf{Victoria} 的完整实现与实验结果。在模型结构上，Victoria 采用 Pre-RMSNorm、旋转位置编码（RoPE，$\theta=10^5$）、分组查询注意力（GQA 20:4）、QK-Norm、SwiGLU 与嵌入层权重共享等现代解码器组件。在相同 350M 语料下开展的 123M 参数对照消融表明，该结构较传统 GPT-2 将英文与中文验证集 Bits/Byte（BPB）分别降低 $0.126$ 和 $0.168$，HellaSwag 与 ARC-Easy 准确率分别提高 $5.5$ 和 $6.3$ 个百分点。在预训练阶段，本文自建 49,152 词表双语 Byte-Level BPE 分词器，中文编码压缩率达到 GPT-2 分词器的 $3.07$ 倍；经 200 步 BF16/FP8 数值一致性检验后，启用 FP8 混合精度与 Liger 融合交叉熵（吞吐提升 $1.213\times$，峰值显存下降 $25.6\%$），以两阶段去污染 Warmup-Stable-Decay（WSD）课程完成 10.11B tokens 预训练（$D/N_{\text{non-emb}}=19.05$，稳态吞吐 $20{,}311$ tok/s，全程无 NaN）。在 14 个模型、12 项离线基准的评测中，Victoria-Base 取得英文 BPB $0.852$、中文 BPB $1.004$ 与 ARC-Easy $56.2\%$，在较小语料预算下超过了 GPT-2 Medium/Large 及 300B 语料的 Pythia-410M。在后训练阶段，模型先经 200k 双语通用对话微调，再在含单手夹爪、容器状态与工具前置约束的 22k 具身规划集上进行全参与 LoRA（$r=32$，可训参数占 $3.55\%$）对照；在 500 题分布外（OOD）测试集上，Victoria-LoRA 的可执行率（$73.72\%$）高于全参微调（$70.70\%$）。针对后续在线 DPO 初期出现的可执行率退化（$21.16\%$），实验从参考策略概率饱和、偏好对动作分布偏置（\texttt{place\_on} 净差 $-359$）以及序列和与词均值的梯度尺度失衡三方面定位了成因；引入强 KL 与 NLL 联合锚定配置（$\beta=1.0, \lambda_{\text{NLL}}=10, \text{lr}=10^{-7}$）后，Victoria-DPO 的 500 题 OOD 可执行率回升至 $74.19\%$，不可行任务拒答率达到 $98.57\%$，物体幻觉与危险执行均为 0，同时 9 项通用基准均值保持在 $38.90\%$（较基座变化 $+0.12\%$）。
+\end{quote}
 
-% 图 1：全文总览图（固定在首页摘要下方）
 \begin{figure}[H]
   \centering
-  \vspace{-0.2em}
+  \vspace{0.15em}
   \includegraphics[width=\textwidth]{fig1_teaser.pdf}
-  \caption{\textbf{Victoria-594M 全景总览}。\textbf{(a)}~Victoria-594M（Modern-GPT）单层 Decoder 算子流（30 层，Pre-RMSNorm、QK-Norm、RoPE $\theta=10^5$、GQA 20:4 与 SwiGLU）；\textbf{(b)}~相对 2.5B 早期检查点在英文验证集 BPB（上，越低越好）与 ARC-Easy 准确率（下，越高越好）上的演进增益；\textbf{(c)}~10.11B tokens FP8 WSD 预训练交叉熵损失曲线（19,291 步，8.09B 处进入 Phase B 退火悬崖，全程零 NaN）。}
+  \caption{\textbf{Victoria 模型结构与预训练概览}。\textbf{(a)}~Victoria-594M 单层解码器数据流（30 层，Pre-RMSNorm、QK-Norm、RoPE $\theta=10^5$、GQA 20:4 与 SwiGLU）；\textbf{(b)}~各训练阶段相对早期检查点 Victoria-2.5B 在英文验证集 BPB（上，越低越好）与 ARC-Easy（下，越高越好）上的变化；\textbf{(c)}~10.11B tokens FP8 WSD 预训练交叉熵损失曲线（19,291 步，8.09B 处转入 Phase B 退火）。}
   \label{fig:teaser}
 \end{figure}
 
@@ -164,73 +147,72 @@
 % 第 1 节：引言
 % ==============================================================================
 \section{引言}
-大语言模型（LLM）已成为通用语义理解与具身任务规划的核心基座，但端到端理解其从分词器、Transformer 底层算子、大规模预训练到指令微调与偏好对齐的全链路机理，仅依赖调用黑盒 API 难以触及本质。面向课程作业三“从零构建大模型”的实践要求与 35\%/20\%/20\%/20\%/5\% 五维评分体系，我们在单张 85.65~GB 显存的 NVIDIA RTX 6000D 上，完整设计并实证了 594M 双语模型 \textbf{Victoria}（\texttt{Victoria-594M}）。本文围绕四个核心工程与研究问题展开：（1）在单卡有限算力预算下，现代 Decoder-Only 架构改进与 FP8 混合精度能带来多少可复现的吞吐与质量收益？（2）采用自研双语 BPE 与 WSD 两阶段退火课程训练 10.11B tokens，相比数百 B 级公开英文基线可达到怎样的中英文帕累托前沿？（3）将预训练基座迁移至强约束具身符号规划任务时，如何在避免通用语言能力遗忘的前提下最大化 OOD 可执行率与安全拒答率？（4）当在线直接偏好优化（DPO）在已高度收敛的策略上发生严重退化时，其数学根因是什么、应如何稳定修复？
+自回归大语言模型在自然语言处理与机器人任务规划中得到广泛应用，但在实际课程学习与工程实践中，仅调用公开接口难以直观把握词表构造、底层算子、大规模预训练稳定性以及后训练对齐之间的耦合关系。围绕“从零构建大模型”的训练目标，本文在单张 85.65~GB 显存的 NVIDIA RTX 6000D 上，独立实现了 594M 参数双语模型 \textbf{Victoria} 的完整研发链路。
+
+本报告按五个部分展开。第~\ref{sec:knowledge} 节梳理大语言模型从结构设计、数据构建、预训练优化到偏好对齐的核心理论要点；第~\ref{sec:arch} 节给出 Victoria-594M 的原生实现、参数统计、123M 同数据架构消融及 FP8 数值稳定性检验；第~\ref{sec:pretrain} 节报告双语分词器实测、10.11B tokens WSD 预训练过程及与公开基线的离线评测对照；第~\ref{sec:posttrain} 节分析通用对话微调、具身规划全参与 LoRA 对比，并重点剖析在线 DPO 退化机理与强 KL/NLL 锚定修复过程；第~\ref{sec:conclusion} 节总结实验收获、不足与后续改进思路。
 
 % ==============================================================================
-% 第 2 节：核心知识体系（精准对应评分项 1 · 35%）
+% 第 2 节：核心知识体系（35%）
 % ==============================================================================
 \section{从零构建大语言模型的核心知识体系}
 \label{sec:knowledge}
 
-从零构建现代 LLM 本质上是\textbf{模型表示能力、数据信息密度、数值优化稳定性与行为对齐可控性}四者的协同工程。图~\ref{fig:pipeline} 梳理了本项目涵盖的两阶段全链路技术蓝图；下文紧扣关键知识点给出核心数学表述与设计权衡。
+从零训练一个可用的双语大语言模型，涉及模型表达结构、数据信息密度、低精度数值优化以及指令行为对齐四个环节。图~\ref{fig:pipeline} 给出了 Victoria 项目的两阶段工程流程，以下对各环节的关键技术原理与配置依据进行梳理。
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{fig2_pipeline.pdf}
-  \caption{\textbf{Victoria-594M 两阶段端到端工程流水线}。左栏涵盖双语语料配比、49,152 BPE 分词、Phase A/B 去污染 WSD 预训练与尾部 Model Soup；右栏涵盖 200k 通用 Chat-SFT、Full vs LoRA 对照微调、在线难负例挖掘与强 KL/NLL 锚定 DPO 闭环仿真评测。}
+  \caption{\textbf{Victoria 两阶段训练与对齐流程}。左侧为双语语料配比、49,152 BPE 分词、Phase A/B 去污染 WSD 预训练及尾部权重融合；右侧为 200k 通用对话微调（Victoria-Chat）、全参与低秩微调对照（Victoria-Full / Victoria-LoRA）、在线难负例偏好挖掘及强 KL/NLL 锚定 DPO（Victoria-DPO）闭环评测。}
   \label{fig:pipeline}
 \end{figure}
 
-\subsection{现代 Decoder-Only 架构核心机制与配置权衡}
-相较 2019 年的经典 GPT-2 \citep{radford2019gpt2}（Post-LN、绝对学习位置嵌入、MHA、GELU FFN），现代开源基座（Llama-3、Qwen2.5 \citep{qwen2024qwen25}）在五个正交维度完成了系统升级，均已在我们的 \texttt{src/model/gpt.py} 中从零实现：
-\begin{enumerate}
-  \item \textbf{Pre-RMSNorm 与 QK-Norm}：用无均值中心化的均方根归一化 \citep{zhang2019rmsnorm} 替代 LayerNorm 并前置到子层输入，缩短残差梯度通路；同时在注意力点积前对 $Q,K$ 施加逐头 RMSNorm（QK-Norm \citep{dehghani2023vit22b}），防止深层网络或 FP8 低精度训练下注意力 logits 爆炸引发 loss spike：
-  \begin{equation}
-    \mathrm{RMSNorm}(\mathbf{x}) = \frac{\mathbf{x}}{\sqrt{\frac{1}{d}\sum_{i=1}^d x_i^2 + \varepsilon}} \odot \boldsymbol{\gamma}, \qquad
-    \mathrm{Attn}(\mathbf{Q},\mathbf{K},\mathbf{V}) = \mathrm{softmax}\!\left(\frac{\mathrm{RN}(\mathbf{Q})\mathrm{RN}(\mathbf{K})^\top}{\sqrt{d_h}} + \mathbf{M}\right)\mathbf{V}.
-  \end{equation}
-  \item \textbf{旋转位置编码（RoPE）} \citep{su2024roformer}：将位置索引 $m$ 通过二维复平面分块旋转矩阵 $\mathbf{R}_{\Theta,m}$ 注入 $\mathbf{q}_m, \mathbf{k}_n$，使内积天然仅依赖相对位置 $(m-n)$，且将基频从 $10^4$ 扩至 $\theta=10^5$ 以增强 2048$\to$4096 长度外推能力：
-  \begin{equation}
-    \langle \mathbf{R}_{\Theta,m}\mathbf{q}_m,\, \mathbf{R}_{\Theta,n}\mathbf{k}_n \rangle = \mathbf{q}_m^\top \mathbf{R}_{\Theta,n-m} \mathbf{k}_n, \qquad \theta_i = \theta^{-2(i-1)/d_h}.
-  \end{equation}
-  \item \textbf{分组查询注意力（GQA）与 KV-Cache} \citep{ainslie2023gqa}：将 $n_h=20$ 个 Query 头划分为 $n_{kv}=4$ 组共享 Key/Value 投影，使自回归解码期 KV-Cache 显存与带宽开销直接缩减 $n_h/n_{kv}=5\times$（单层每 token 仅需 $2 n_{kv} d_h$ 标量），同时保持多头查询表达力。
-  \item \textbf{SwiGLU 门控前馈网络与词表权重共享} \citep{shazeer2020glu}：用双路门控 $\mathrm{SwiGLU}(\mathbf{x}) = (\mathrm{SiLU}(\mathbf{x}\mathbf{W}_g) \odot \mathbf{x}\mathbf{W}_u)\mathbf{W}_d$ 替代两层 GELU MLP，并将输入嵌入 $\mathbf{E}\in\mathbb{R}^{V\times d}$ 与 LM Head 绑定（Tied Embeddings），在 594M 规模下节省 $62.9\text{M}$ 参数（约 $10.6\%$ 总参数量）。
-\end{enumerate}
+\subsection{现代 Decoder-Only 架构机制与配置依据}
+相较早期 GPT-2 \citep{radford2019gpt2} 所采用的 Post-LN、绝对学习位置编码、标准多头注意力（MHA）与两层 GELU 前馈网络，当前主流开源模型（如 Llama 系列与 Qwen2.5 \citep{qwen2024qwen25}）在归一化、位置表示、缓存带宽和前馈非线性上均进行了调整。本项目在 \texttt{src/model/gpt.py} 中从零实现了下列四个核心组件：
 
-\subsection{训练数据工程、分词压缩率与防污染原则}
-词表效率决定同等 token 预算下的有效信息吞吐。面向中英双语任务，直接沿用英文主导的 GPT-2 词表会导致每个汉字被拆成 2--3 个字节 token，严重浪费上下文窗口与算力。我们基于 2~GB 均衡语料训练 49,152 词表（256 整数倍以对齐 Tensor Core）的 Byte-Level BPE 分词器，将中英文压缩率均优化至 $\sim 4.3$ 字节/token。语料构建遵循\textbf{教育质量过滤 + 多阶段课程配比 + 评测去污染}三原则：Phase A 使用高覆盖教育网页与中文优质语料；Phase B 上调合成教材与维基百科权重，并基于 13-gram 哈希指纹剔除与评测集重叠的文档，在二进制 \texttt{uint16} 分片 manifest 中绑定分词器 SHA-256 签名以保证零静默错配。
+\textbf{Pre-RMSNorm 与 QK-Norm}。将归一化移至子层输入端可避免残差主干在深层传播中被反复缩放，减轻梯度消失；采用均方根归一化（RMSNorm）\citep{zhang2019rmsnorm} 省去均值平移项，计算开销更低。在注意力内积前进一步对 $Q,K$ 施加逐头 RMSNorm（QK-Norm \citep{dehghani2023vit22b}），可将点积尺度约束在有界区间，有助于防止低精度训练中因注意力 logits 过大导致的梯度尖峰：
+\begin{equation}
+  \mathrm{RMSNorm}(\mathbf{x}) = \frac{\mathbf{x}}{\sqrt{\frac{1}{d}\sum_{i=1}^d x_i^2 + \varepsilon}} \odot \boldsymbol{\gamma}, \qquad
+  \mathrm{Attn}(\mathbf{Q},\mathbf{K},\mathbf{V}) = \mathrm{softmax}\!\left(\frac{\mathrm{RN}(\mathbf{Q})\mathrm{RN}(\mathbf{K})^\top}{\sqrt{d_h}} + \mathbf{M}\right)\mathbf{V}.
+\end{equation}
 
-\subsection{规模化预训练：Chinchilla 缩放律、WSD 调度、FP8 与融合核}
-根据 Chinchilla 缩放律 \citep{hoffmann2022chinchilla}，计算最优的训练语料与非嵌入参数比约为 $D/N_{\text{non-emb}}\approx 20$。本模型 $N_{\text{non-emb}}=530.9\text{M}$，目标 $10.11\text{B}$ tokens 对应 $D/N_{\text{non-emb}}=19.05$，精准落于计算最优区间。优化策略采用三项现代基础设施：
-\begin{itemize}
-  \item \textbf{WSD（Warmup-Stable-Decay）学习率调度} \citep{hu2024minicpm}：相较传统 Cosine 调度必须预先锁死总步数，WSD 在 80\% 稳定期保持峰值学习率 $\eta_{\max}=4.5\times 10^{-4}$，在末 20\% 退火期以 $1-\sqrt{t}$ 衰减至 $0.1\eta_{\max}$ 并切换至高质 Phase B 数据，同时允许在退火末段采集 5 个快照进行 \textbf{Model Soup} \citep{wortsman2022soups} 加权网格搜索以零推理成本平滑损失盆地；
-  \item \textbf{FP8 混合精度与数值门控}：基于 \texttt{torchao} 仅将 Transformer 线性层转为动态缩放 FP8，保持 Embedding、Norm 与 LM Head 为高精度 BF16/FP32，并通过同初始化 200 步 BF16/FP8 稳定性门控验证后再全量开跑；
-  \item \textbf{Liger 融合线性交叉熵} \citep{hsu2024liger}：在 $V=49{,}152$ 词表下若物化 $[B, T, V]$ 全量 logits，单微批次即可耗尽 12+ GB 显存；Liger Kernel 将最终线性投影与交叉熵在分块 SRAM 内融合计算，大幅降低激活显存峰值。
-\end{itemize}
+\textbf{旋转位置编码（RoPE）} \citep{su2024roformer}。RoPE 通过二维分块旋转矩阵 $\mathbf{R}_{\Theta,m}$ 作用于查询和键向量，使注意力点积仅与相对位置差 $(m-n)$ 相关，同时保留绝对位置衰减特性。本文将基频设为 $\theta=10^5$，以在 2048 训练窗外维持一定的长序列外推余量：
+\begin{equation}
+  \langle \mathbf{R}_{\Theta,m}\mathbf{q}_m,\, \mathbf{R}_{\Theta,n}\mathbf{k}_n \rangle = \mathbf{q}_m^\top \mathbf{R}_{\Theta,n-m} \mathbf{k}_n, \qquad \theta_i = \theta^{-2(i-1)/d_h}.
+\end{equation}
 
-\subsection{后训练微调范式：两阶段 SFT、LoRA 与强 KL/NLL 锚定 DPO}
-预训练基座仅具备续写分布，必须经由\textbf{通用指令激活（Chat-SFT）$\to$ 垂直技能专精（Embodied SFT/LoRA）$\to$ 偏好对齐（DPO）}三阶段才能成为可靠智能体。在指令微调阶段，我们仅对助手回复 token 计算交叉熵损失（Prompt Masking），结合 NEFTune 嵌入噪声（$\alpha=5$）\citep{jain2024neftune} 提升对话泛化，并混入 20\% 通用回放数据缓解灾难性遗忘。对照全参微调，低秩适配 \textbf{LoRA} \citep{hu2022lora} 冻结基座权重 $\mathbf{W}_0$ 并仅优化低秩增量 $\mathbf{W}=\mathbf{W}_0+\frac{\alpha}{r}\mathbf{B}\mathbf{A}$（$r\ll \min(d_{\text{in}},d_{\text{out}})$），在极小可训练参数下自带隐式正则约束。
+\textbf{分组查询注意力（GQA）与 SwiGLU}。GQA \citep{ainslie2023gqa} 让 $n_h=20$ 个查询头共享 $n_{kv}=4$ 组键值投影，在不显著影响语言建模质量的前提下，将自回归解码时的 KV-Cache 显存与访存量压缩为原来的 $1/5$。前馈子层采用带门控的 SwiGLU \citep{shazeer2020glu}，即 $\mathrm{SwiGLU}(\mathbf{x}) = (\mathrm{SiLU}(\mathbf{x}\mathbf{W}_g) \odot \mathbf{x}\mathbf{W}_u)\mathbf{W}_d$，并将输入嵌入矩阵 $\mathbf{E}\in\mathbb{R}^{V\times d}$ 与语言模型输出头绑定（Tied Embeddings），在 594M 规模下节省约 $62.9\text{M}$ 参数。
 
-在偏好对齐阶段，直接偏好优化（DPO）\citep{rafailov2023dpo} 省去显式奖励模型，直接最大化优选回复 $y_w$ 与劣选回复 $y_l$ 相对参考策略 $\pi_{\text{ref}}$ 的隐式奖励边际；为防止结构化 JSON 语法在压低 $y_l$ 时被连带破坏，我们联合引入带权负对数似然锚定项（RPO/DPO+NLL \citep{pang2024rpo}）：
+\subsection{双语分词、数据配比与去污染原则}
+分词器的压缩效率直接决定了同等算力所能覆盖的有效文本长度。英文主导的 GPT-2 词表在编码汉字时常将单字拆分为多个字节 token，导致中文训练与推理开销成倍放大。本文基于 2~GB 中英均衡教育语料训练 49,152 词表（256 的整数倍，便于硬件矩阵乘对齐）的 Byte-Level BPE 分词器，使中英文编码效率均维持在约 $4.3$ 字节/token。在语料组织上，Phase A 采用较大规模的教育网页与中文知识文本建立通用分布；Phase B 提高合成教材与百科文档比例，同时引入 13-gram 哈希指纹过滤以排除评测集重叠文档。所有预处理分片以 \texttt{uint16} 二进制存储，并在 manifest 中写入分词器 SHA-256 摘要，防止训练与评测环节出现词表版本不一致。
+
+\subsection{预训练缩放律、WSD 调度与单卡低精度系统}
+按照 Chinchilla 缩放律 \citep{hoffmann2022chinchilla}，计算最优的训练语料量与非嵌入参数量之比约为 $D/N_{\text{non-emb}}\approx 20$。Victoria-594M 的非嵌入参数为 $530.9\text{M}$，10.11B tokens 训练总量对应 $D/N_{\text{non-emb}}=19.05$，接近该经验配比。
+
+优化调度选用 Warmup-Stable-Decay（WSD）方案 \citep{hu2024minicpm}：前 80\% 步数维持恒定峰值学习率 $\eta_{\max}=4.5\times 10^{-4}$，末 20\% 步数切换至高质量 Phase B 数据并按 $1-\sqrt{t}$ 衰减至 $0.1\eta_{\max}$。相比余弦退火，WSD 支持在平台期灵活延长训练，也便于在退火尾段保存多个检查点开展权重平均（Model Soup \citep{wortsman2022soups}）搜索。系统实现方面，借助 \texttt{torchao} 仅将 Transformer 块内的线性层转为动态缩放 FP8，保持嵌入层、归一化层与输出头为高精度；词表投影则使用 Liger 融合线性交叉熵 \citep{hsu2024liger}，避免在显存中完整物化 $[B, T, V]$ 维 logits 张量，从而在单卡上支持更大的微批次规模。
+
+\subsection{后训练微调：两阶段 SFT、LoRA 与带锚定 DPO}
+预训练完成后，模型仅具备续写能力，需经通用对话微调（SFT）、垂直任务专精与偏好对齐三个阶段。在 SFT 中仅对助手回复区域计算损失（Prompt Masking），辅以 NEFTune 嵌入噪声（$\alpha=5$）\citep{jain2024neftune} 减轻模板过拟合，并在垂直微调时混入 20\% 通用样本以控制遗忘。与全参微调相比，低秩适配（LoRA \citep{hu2022lora}）冻结原权重 $\mathbf{W}_0$，仅更新低秩旁路 $\mathbf{W}=\mathbf{W}_0+\frac{\alpha}{r}\mathbf{B}\mathbf{A}$，在样本有限的窄域任务中往往具有更强的正则效果。
+
+在偏好对齐阶段，直接偏好优化（DPO \citep{rafailov2023dpo}）依据优选样本 $y_w$ 与劣选样本 $y_l$ 相对参考策略 $\pi_{\text{ref}}$ 的对数概率差直接更新策略。为避免压低负样本概率时损伤合法 JSON 格式，我们在目标函数中联合加入负对数似然（NLL）锚定项 \citep{pang2024rpo}：
 \begin{equation}
   \mathcal{L}_{\text{DPO+NLL}}(\theta) = -\mathbb{E}_{(x,y_w,y_l)}\!\left[\log \sigma\!\left(\beta \log\frac{\pi_\theta(y_w|x)}{\pi_{\text{ref}}(y_w|x)} - \beta \log\frac{\pi_\theta(y_l|x)}{\pi_{\text{ref}}(y_l|x)}\right)\right] - \lambda_{\text{NLL}}\,\mathbb{E}\!\left[\frac{1}{|y_w|}\log \pi_\theta(y_w|x)\right].
   \label{eq:dpo_nll}
 \end{equation}
-第~\ref{sec:dpo_analysis} 节将结合实测证明：公式~(\ref{eq:dpo_nll}) 中第一项按整句序列求和对数概率、第二项按 token 取均值，两者存在约 $|y_w|\approx 150\times$ 的天然梯度尺度差，精准配置 $(\beta,\lambda_{\text{NLL}},\text{lr})$ 是决定 DPO 崩坏还是反超的关键。
+需要指出的是，式~(\ref{eq:dpo_nll}) 第一项对整段回复求和，第二项则除以回复长度 $|y_w|$ 取均值。二者在单 token 梯度上天然存在约 $|y_w|$ 倍的尺度差异，这一点将在第~\ref{sec:dpo_analysis} 节的实测分析中得到进一步验证。
 
 % ==============================================================================
-% 第 3 节：模型架构搭建与单卡验证（精准对应评分项 2 · 20%）
+% 第 3 节：模型架构搭建与单卡验证（20%）
 % ==============================================================================
-\section{594M Modern-GPT 架构实现与单卡低算力验证}
+\section{Victoria-594M 架构实现与单卡验证}
 \label{sec:arch}
 
-\subsection{参数剖面与单卡显存/推理特性}
-我们在 \texttt{src/model/gpt.py} 中不依赖外部模型定义库，纯 PyTorch 原生实现了支持 Flash/SDPA、增量 KV-Cache、RoPE 缓存与 GQA 的 \texttt{GPTForCausalLM}，并配套 HuggingFace \texttt{trust\_remote\_code} 自包含导出封装。表~\ref{tab:params} 给出主模型的精确参数统计与实测推理指标：模型总参数 $593{,}838{,}080$（非嵌入 $530.92\text{M}$），权重约占 $1.19\text{ GB}$（BF16），在单卡上仅需 $1.25\text{ GB}$ 显存即可完成实时推理（Prefill $3{,}905$ tok/s，Decode $34.6$ tok/s，原生 eager 解码）。得益于 $\theta=10^5$ 的 RoPE 设计，模型在未经任何长文本微调的情况下零样本外推至 $2\times$ 训练长度（$2048\to 4096$），EN/ZH 困惑度由 $14.03 / 19.50$ 平滑变化至 $24.48 / 56.02$，保持完全有限且连贯。
+\subsection{参数分布与单卡推理特性}
+模型核心代码在 \texttt{src/model/gpt.py} 中以纯 PyTorch 编写，内置 SDPA 注意力、增量 KV-Cache 与预计算 RoPE 缓冲，并编写了兼容 HuggingFace \texttt{trust\_remote\_code} 规范的独立导出脚本。表~\ref{tab:params} 汇总了 Victoria-594M 的参数结构与单卡实测推理指标。模型总参数为 $593{,}838{,}080$（非嵌入参数 $530.92\text{M}$），其中 SwiGLU 前馈层占比 $69.527\%$，注意力层占比 $19.865\%$，共享嵌入层占比 $10.595\%$。在 BF16 推理下，显存占用仅 $1.252\text{ GB}$，116 token 预填充速度为 $3{,}905$ tok/s，原生逐 token 解码速度为 $34.6$ tok/s。在不经长文本继续训练的条件下，将上下文窗口从 $2048$ 外推至 $4096$，英文与中文留出集困惑度由 $14.03 / 19.50$ 变化至 $24.48 / 56.02$（附录表~\ref{tab:extra}），数值保持有限，未出现发散。
 
 \begin{table}[t]
   \centering
   \small
-  \caption{\textbf{Victoria-594M 主模型精确参数剖面与单卡实测规格}（硬件：1$\times$ NVIDIA RTX 6000D 85.65~GB，PyTorch 2.10+cu130）。}
+  \caption{\textbf{Victoria-594M 模型参数配置与单卡实测规格}（硬件：1$\times$ NVIDIA RTX 6000D 85.65~GB，PyTorch 2.10+cu130）。}
   \label{tab:params}
   \resizebox{\linewidth}{!}{%
   \setlength{\tabcolsep}{6pt}
@@ -247,49 +229,42 @@
 \end{table}
 
 \subsection{123M 同数据架构消融与 594M FP8 稳定性验证}
-为避免盲目堆砌组件，我们在完全相同的 350M Pilot 语料顺序、相同种子（601）与近似相等参数量（$123.6\text{M}$ vs $123.9\text{M}$）下，进行了 Classic GPT-2 与 Modern-GPT 的严格对照消融；随后在 594M 规模上对比 BF16 与 FP8 200 步同批次训练，结果如图~\ref{fig:ablation} 所示：
-\begin{itemize}
-  \item \textbf{现代架构全面胜出（图~\ref{fig:ablation}a--b）}：在仅损失 $5.7\%$ 吞吐（$73.6\text{k}$ vs $78.0\text{k}$ tok/s）的代价下，Modern-GPT 将英文验证集 BPB 从 $1.3983$ 降至 \textbf{1.2727}（$-0.126$，PPL $58.7\to 40.7$），中文 BPB 从 $1.7682$ 降至 \textbf{1.6005}（$-0.168$，PPL $152.5\to 94.6$），同时 HellaSwag 与 ARC-Easy 分别提升 \textbf{+5.5\%}（$31.2\%\to 36.7\%$）与 \textbf{+6.3\%}（$33.6\%\to 39.8\%$）。
-  \item \textbf{FP8 精度与效率双达标（图~\ref{fig:ablation}c）}：结合 \texttt{torch.compile} 与 Liger 融合核，594M FP8 吞吐达 $20{,}139$ tok/s，较同配置 BF16（$16{,}597$ tok/s）提速 \textbf{1.2134$\times$}，峰值显存由 $59.70\text{ GB}$ 降至 \textbf{44.42 GB}（$-25.6\%$）；200 步同批次轨迹近乎重合，末 20 步平均 loss 绝对差仅 \textbf{0.0187}（远低于 $0.03$ 门槛），峰值梯度范数比 \textbf{1.246}（远低于 $2.0$ 门槛），由此正式锁档 594M FP8 进行主预训练。
-\end{itemize}
+在启动长周期主训练前，我们围绕架构选择与低精度数值稳定性分别完成了小规模受控实验（图~\ref{fig:ablation}）。架构消融在固定 350M 语料顺序、相同随机种子（601）与近乎一致的参数量（$123.6\text{M}$ 对 $123.9\text{M}$）下对比了 Classic GPT-2 与 Modern-GPT。结果显示，Modern-GPT 的训练吞吐虽略低 $5.7\%$（$73.6\text{k}$ 对 $78.0\text{k}$ tok/s），但语言建模质量改善明显：英文验证集 BPB 由 $1.3983$ 降至 $1.2727$（PPL 由 $58.7$ 降至 $40.7$），中文 BPB 由 $1.7682$ 降至 $1.6005$（PPL 由 $152.5$ 降至 $94.6$）；在有限子样本评测上，HellaSwag 与 ARC-Easy 准确率也分别由 $31.2\%$、$33.6\%$ 提高到 $36.7\%$ 与 $39.8\%$。
+
+在 594M 规模上，我们对 BF16 与 FP8 进行了 200 步同初始化、同数据批次的精度对照。启用图编译与 Liger 融合核后，FP8 模式实测吞吐达到 $20{,}139$ tok/s，较同配置 BF16（$16{,}597$ tok/s）提升 $1.2134\times$，峰值显存从 $59.70\text{ GB}$ 降至 $44.42\text{ GB}$（下降 $25.6\%$）。两条训练损失轨迹高度贴合，末 20 步平均损失绝对差为 $0.0187$（低于预设的 $0.03$ 上限），全程峰值梯度范数比为 $1.246$（低于 $2.0$ 上限），所有步数均保持数值有限。据此，主预训练最终采用 594M FP8 方案。
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{fig3_ablation_fp8.pdf}
-  \caption{\textbf{架构消融与低精度稳定性实测}。\textbf{(a)}~123M 规模同数据 350M tokens 验证集 BPB 演化，Modern-GPT 在中英文上全程显著领先；\textbf{(b)}~同消融检查点的下游子样本基准对比；\textbf{(c)}~594M FP8 与 BF16 同初始化、同批次 200 步对照损失轨迹，满足全部数值稳定性验收门限。}
+  \caption{\textbf{架构消融与低精度数值稳定性检验}。\textbf{(a)}~123M 参数同数据 350M tokens 消融的验证集 BPB 变化曲线；\textbf{(b)}~对应检查点在 4 项下游子样本基准上的准确率对比；\textbf{(c)}~594M 规模下 FP8 与 BF16 同初始化 200 步损失轨迹对照。}
   \label{fig:ablation}
 \end{figure}
 
 % ==============================================================================
-% 第 4 节：预训练与基准评测（精准对应评分项 3 · 20%）
+% 第 4 节：预训练与基准评测（20%）
 % ==============================================================================
 \section{双语语料构建、10.11B Tokens 预训练与基准评测}
 \label{sec:pretrain}
 
-\subsection{双语分词器与两阶段 WSD 预训练执行}
-在 2~GB 均衡语料（FineWeb-Edu 1.015~GB + OpenCSG 0.900~GB + Cosmopedia 84.6~MB）上训练的 49,152 BPE 分词器在独立双语评测集上取得英文 \textbf{4.3519} bytes/token（接近 GPT-2 英文专有分词器，token 数比 $0.944\times$）与中文 \textbf{4.2781} bytes/token（$1.52$ 汉字/token），中文总 token 数仅为 GPT-2 分词器的 $1/3.073$（$1.44\text{M}$ vs $4.42\text{M}$），等效将中文有效上下文与训练吞吐扩大 3 倍以上。
+\subsection{双语分词实测与两阶段 WSD 预训练过程}
+自建 49,152 词表 BPE 分词器在 2~GB 均衡采样文本（FineWeb-Edu 1.015~GB、OpenCSG 0.900~GB、Cosmopedia 84.6~MB）上训练完成。在独立双语评测文本上的测量表明，英文平均为 $4.3519$ 字节/token（与 GPT-2 分词器的 token 数之比为 $0.944\times$），中文平均为 $4.2781$ 字节/token（约 $1.52$ 汉字/token），中文总 token 数仅为 GPT-2 分词器的 $1/3.073$（$1.44\text{M}$ 对 $4.42\text{M}$）。这一压缩效率使单次上下文窗口能够容纳超过 3 倍长度的中文文本。
 
-主预训练基于单卡 RTX 6000D 以全局批大小 $524{,}288$ tokens（\texttt{micro\_batch=16}, 梯度累积 16 步）、AdamW（$\beta_1=0.9, \beta_2=0.95, \text{wd}=0.1$）执行 \textbf{19,291 步}（累计 $10{,}113{,}864{,}045$ tokens），净训练步耗时 $138.4\text{ h}$（TensorBoard 首末墙钟 $142.09\text{ h}$），最近稳态吞吐 \textbf{20,311 tok/s}，全程零 NaN、零熔断。如图~\ref{fig:teaser}(c) 所示，8.091B 处切换至 Phase B 高质量去污染数据并启动 $1-\sqrt{t}$ 退火后，训练损失出现教科书级陡降（$2.82\to 2.44$）。随后我们在 Phase B 末段 5 个等距快照上执行 7 组尾部 Model Soup 网格搜索（附录表~\ref{tab:extra}），最终纯末步权重 $[0,0,0,0,1.0]$ 以最低中英均值 BPB（$0.93928$ vs 均匀平均 $0.93987$）胜出，说明 WSD 退火末段权重已充分收敛至最优谷底。
+主预训练在单张 RTX 6000D 上采用全局批大小 $524{,}288$ tokens（微批 16，梯度累积 16 步）与 AdamW（$\beta_1=0.9, \beta_2=0.95, \text{wd}=0.1$）运行 $19{,}291$ 步，累计处理 $10{,}113{,}864{,}045$ tokens。累计训练步耗时 $138.4\text{ h}$，TensorBoard 首末事件墙钟耗时 $142.09\text{ h}$，末段滚动吞吐稳定在 $20{,}311$ tok/s，全程未发生 NaN 或吞吐熔断。从图~\ref{fig:teaser}(c) 可见，8.091B tokens 处切换至 Phase B 去污染高质量语料并启动学习率退火后，训练损失从约 $2.82$ 迅速下降至 $2.44$。训练结束后，我们在 Phase B 末段等距保留的 5 个快照上测试了 7 组尾部 Model Soup 权重组合（附录表~\ref{tab:extra}），最终末步权重 $[0,0,0,0,1.0]$ 以 $0.93928$ 的中英均值 BPB 略优于均匀平均（$0.93987$），说明退火终点的单点参数已较为充分地落入局部最优区域，因此将其定为基座模型 \textbf{Victoria-Base}。
 
-\subsection{公开基线对照与 WSD 退火增益分析}
-我们在完全离线的 \texttt{lm-evaluation-harness} 环境下对 5 个公开基线、5 个预训练轨迹快照与 4 个后训练模型完成了全部 \textbf{168 / 168 单元格}全量评测（表~\ref{tab:main_bench} 为核心精选，完整 14$\times$12 矩阵见附录表~\ref{tab:full168}）。结合图~\ref{fig:pareto} 可得三项关键结论：
-\begin{enumerate}
-  \item \textbf{极高双语数据效率（图~\ref{fig:pareto}a）}：仅使用 $10.11\text{B}$ tokens，\texttt{Final} 的英文 BPB（\textbf{0.852}）即超越 \texttt{gpt2-medium}（$0.915$）、300B 语料的 \texttt{pythia-410m}（$0.867$）与 774M 参数的 \texttt{gpt2-large}（$0.868$）；中文 BPB（\textbf{1.004}）全面碾压全部 4 个英文基线（$1.660$--$2.493$），仅落后 18T 语料（$1780\times$ 数据量）的 \texttt{Qwen2.5-0.5B}（$0.954$）约 $0.05$ BPB。
-  \item \textbf{科学推理显著领先同代基线}：得益于 FineWeb-Edu 与 Cosmopedia-v2 教材配比，\texttt{Final} 在 ARC-Easy（\textbf{56.2\%}）与 ARC-Challenge（\textbf{30.0\%}）上领先 \texttt{gpt2-medium/large} 与 \texttt{pythia-410m} 达 \textbf{+9\%--12\%}，直追 18T 语料的 \texttt{Qwen2.5-0.5B}（$58.3\% / 31.6\%$）。
-  \item \textbf{WSD Phase B 退火收益显著（图~\ref{fig:pareto}b）}：从 $7.5\text{B}$ 推进至 \texttt{Final}（末 25\% 算力含退火），EN/ZH BPB 分别再降 $-0.0325$ / $-0.0489$，WikiText-2 PPL 骤降 $-5.79$（$31.55\to 25.76$），ARC-Easy 一举跃升 \textbf{+5.47\%}，ARC-Challenge 提升 \textbf{+2.39\%}，HellaSwag 提升 \textbf{+1.87\%}。
-\end{enumerate}
+\subsection{离线基准对照与退火阶段增益}
+为保证可比性，所有模型均在离线 \texttt{lm-evaluation-harness} 环境下按统一口径评测，共完成 14 个模型 $\times$ 12 项任务的全部 168 个单元格（表~\ref{tab:main_bench} 为核心汇总，完整矩阵见附录表~\ref{tab:full168}）。结合图~\ref{fig:pareto} 可以观察到三方面结果。首先，在数据效率上，Victoria-Base 仅使用 $10.11\text{B}$ tokens，其英文验证集 BPB（$0.852$）已低于 \texttt{gpt2-medium}（$0.915$）、300B 语料的 \texttt{pythia-410m}（$0.867$）和 774M 参数的 \texttt{gpt2-large}（$0.868$）；中文 BPB 达到 $1.004$，明显优于全部 4 个以英文为主的公开基线（$1.660$--$2.493$），与经过 18T tokens 训练的 \texttt{Qwen2.5-0.5B}（$0.954$）相差约 $0.05$ BPB。其次，在科学常识评测上，得益于教育网页与教材语料配比，Victoria-Base 的 ARC-Easy（$56.23\%$）与 ARC-Challenge（$30.03\%$）比 \texttt{gpt2-medium/large} 及 \texttt{pythia-410m} 高出 $9$--$12$ 个百分点。第三，Phase B 退火贡献显著：对比 7.5B 与终点检查点，英文与中文 BPB 分别继续下降 $0.0325$ 和 $0.0489$，WikiText-2 PPL 由 $31.55$ 降至 $25.76$，ARC-Easy 提高 $5.47$ 个百分点，ARC-Challenge 提高 $2.39$ 个百分点。当然，受限于 10.1B 语料覆盖度，Victoria-Base 在依赖大规模世界知识的 5-shot MMLU、C-Eval 与 CMMLU 上仍停留在 $24.6\%$--$26.7\%$ 区间，与 18T 语料的 \texttt{Qwen2.5-0.5B} 存在明显差距。
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{fig4_scaling_pareto.pdf}
-  \caption{\textbf{预训练数据效率帕累托前沿与退火演进轨迹}。\textbf{(a)}~公开基线与本模型的缩放气泡图：以对数训练 Token 量为横轴、中文 BPB 为纵轴、气泡面积表征参数量，Victoria-594M 以 10.1B 语料占据显著双语数据效率帕累托优势；\textbf{(b)}~2.5B$\to$Final/Soup 的中英文 BPB 与 9 项通用准确率轨迹，阴影区直观呈现 Phase B 退火的陡峭增益。}
+  \caption{\textbf{预训练数据效率对比与阶段演进轨迹}。\textbf{(a)}~各模型在训练语料规模（对数坐标）与中文验证集 BPB 上的分布，气泡面积表示参数规模；\textbf{(b)}~Victoria-2.5B 至 Victoria-Base 在中英文 BPB 及 9 项通用基准上的演化，浅色阴影标出 Phase B 退火区间。}
   \label{fig:pareto}
 \end{figure}
 
 \begin{table}[t]
   \centering
   \footnotesize
-  \caption{\textbf{公开基线与 Victoria-594M 预训练关键节点核心评测对比}（离线全量 \texttt{lm-eval}；HellaSwag/PIQA/ARC 使用 \texttt{acc\_norm}，完整 14$\times$12 矩阵见附录表~\ref{tab:full168}）。}
+  \caption{\textbf{公开基线与 Victoria 预训练关键阶段核心离线基准对比}（HellaSwag/PIQA/ARC 采用 \texttt{acc\_norm}，完整 14$\times$12 评测矩阵见附录表~\ref{tab:full168}）。}
   \label{tab:main_bench}
   \resizebox{\linewidth}{!}{%
   \setlength{\tabcolsep}{4.5pt}
@@ -305,50 +280,46 @@
     SmolLM-360M (362M) & 600B & \textbf{0.766} & 1.724 & 19.49 & \textbf{53.49} & \textbf{71.60} & \textbf{56.43} & \textbf{63.72} & \textbf{36.35} & 44.96 \\
     Qwen2.5-0.5B (494M) & 18T & 0.794 & \textbf{0.954} & \textbf{17.61} & 52.16 & 70.02 & 56.12 & 58.33 & 31.57 & \textbf{52.25} \\
     \midrule
-    \multicolumn{11}{c}{\textit{Victoria (594M) 预训练轨迹与 WSD 退火}} \\
+    \multicolumn{11}{c}{\textit{Victoria (594M) 预训练轨迹与退火结果}} \\
     \midrule
-    2.5B (Phase A) & 2.5B & 0.956 & 1.153 & 42.45 & 32.27 & 62.24 & 49.49 & 43.18 & 25.26 & 34.69 \\
-    7.5B (Phase A 末) & 7.5B & 0.885 & 1.053 & 31.55 & 37.56 & 64.96 & 51.38 & 50.76 & 27.65 & 37.76 \\
-    \rowcolor{winhighlight}
-    \textbf{Final / Soup (Ours)} & \textbf{10.1B} & \textbf{0.852} & \textbf{1.004} & \textbf{25.76} & \textbf{39.43} & \textbf{65.40} & \textbf{50.28} & \textbf{56.23} & \textbf{30.03} & \textbf{38.78} \\
+    Victoria-2.5B & 2.5B & 0.956 & 1.153 & 42.45 & 32.27 & 62.24 & 49.49 & 43.18 & 25.26 & 34.69 \\
+    Victoria-7.5B & 7.5B & 0.885 & 1.053 & 31.55 & 37.56 & 64.96 & 51.38 & 50.76 & 27.65 & 37.76 \\
+    \textbf{Victoria-Base} & \textbf{10.1B} & \textbf{0.852} & \textbf{1.004} & \textbf{25.76} & \textbf{39.43} & \textbf{65.40} & \textbf{50.28} & \textbf{56.23} & \textbf{30.03} & \textbf{38.78} \\
     \bottomrule
   \end{tabular}}
 \end{table}
 
 % ==============================================================================
-% 第 5 节：后训练微调与 DPO 深度剖析（精准对应评分项 4 · 20%）
+% 第 5 节：后训练微调与 DPO 深度剖析（20%）
 % ==============================================================================
 \section{具身规划后训练：SFT、LoRA 与强 KL/NLL 锚定 DPO}
 \label{sec:posttrain}
 
-\subsection{两阶段指令数据构建与 Full-SFT vs LoRA 对照}
-为使 594M 双语基座既能流畅进行中英文通用对话，又能在严格物理约束下输出可执行机器人规划，我们构建了两阶段后训练流水线：
-\begin{itemize}
-  \item \textbf{Stage 1 通用双语 Chat-SFT}：混合 SmolTalk（110k EN）、Magpie-Qwen2-Pro（81k ZH）与 BELLE（9k ZH）共 200k 样本，启用 NEFTune（$\alpha=5$）与轻量权重衰减（$0.01$）训练 2 epochs（$6{,}250$ 步，$6.18\text{ h}$，峰值 $42.1\text{ GB}$），验证损失降至 $1.2633$，9 项通用均值由 $38.78\%$ 微升至 $38.93\%$。
-  \item \textbf{Stage 2 具身符号规划微调（Full vs LoRA）}：设计包含 11 类机器人原子技能（\texttt{navigate\_to}, \texttt{pick\_up}, \texttt{place\_on}, \texttt{open}, \texttt{close}, \texttt{toggle\_on/off}, \texttt{slice}, \texttt{clean}, \texttt{hand\_over}, \texttt{inspect}）的多房间家庭仿真环境，强约束涵盖单手夹爪互斥、封闭容器须先开启、切菜须先拾取刀具、不可行任务须输出 \texttt{feasible=false} 并拒绝执行。训练集为 22,000 条中英具身样本叠加 5,500 条通用对话回放（20\% 防遗忘），测试集为 \textbf{500 条严格分布外（OOD）场景}（430 可行 + 70 不可行，零场景/指令泄漏）。
-\end{itemize}
+\subsection{两阶段指令数据构建与全参 / LoRA 对比}
+为使 Victoria-Base 同时具备中英文通用对话能力与强约束具身规划能力，后训练分为通用指令激活与具身规划专精两步。第一阶段（\textbf{Victoria-Chat}）汇总 SmolTalk（110k EN）、Magpie-Qwen2-Pro（81k ZH）与 BELLE（9k ZH）共 200k 样本，结合 NEFTune（$\alpha=5$）与轻量权重衰减（$0.01$）训练 2 epochs（$6{,}250$ 步，$6.18\text{ h}$，峰值显存 $42.1\text{ GB}$），验证损失收敛至 $1.2633$，9 项通用均值由 $38.78\%$ 变为 $38.93\%$。
 
-表~\ref{tab:posttrain} 与图~\ref{fig:posttrain} 汇总了 5 阶段后训练的严格 OOD 实测结果：未微调的 \texttt{Final-Soup} 与仅通用微调的 \texttt{Chat-SFT} 均无法稳定输出符合 Schema 的 JSON 规划（可执行率 $0\%$）；经 Stage 2 微调后，仅训练 \textbf{3.55\% 参数}（$21.87\text{M}$）的 \textbf{Embodied-LoRA}（$r=32, \alpha=64$）不仅在 500 题 OOD 可执行率上以 \textbf{73.72\%} 显著反超全参微调 \texttt{Embodied-Full}（$70.70\%$，\textbf{+3.02\%}），且将拒答准确率从 $94.29\%$ 推高至 \textbf{97.14\%}、物体幻觉归零、同时保持 9 项通用基准零遗忘（$38.78\%$ vs Soup $38.78\%$）。这验证了中小模型在窄域结构化规划任务中，LoRA 的低秩子空间约束能有效抑制对训练场景模板的过拟合。
+第二阶段面向多房间家庭服务机器人仿真环境构建具身规划语料，覆盖 11 类原子技能（\texttt{navigate\_to}, \texttt{pick\_up}, \texttt{place\_on}, \texttt{open}, \texttt{close}, \texttt{toggle\_on/off}, \texttt{slice}, \texttt{clean}, \texttt{hand\_over}, \texttt{inspect}）。环境强制检查单手夹爪容量限制、封闭容器前置开启、切菜前拾取刀具以及不可行任务拒答（输出 \texttt{feasible=false} 与空计划）。训练集包含 22,000 条中英文具身样本及 5,500 条通用对话回放，测试集为 500 条独立生成的分布外（OOD）场景（430 条可行，70 条不可行）。
+
+表~\ref{tab:posttrain} 与图~\ref{fig:posttrain} 给出了后训练各阶段的 OOD 实测表现。未经任务微调的 Victoria-Base 与 Victoria-Chat 均无法生成符合 JSON Schema 的规划（可执行率为 $0\%$）。在相同具身训练集上对比全参微调（\textbf{Victoria-Full}）与低秩微调（\textbf{Victoria-LoRA}，$r=32, \alpha=64$，仅训练 $21.87\text{M}$ 即 $3.55\%$ 参数）可以发现，Victoria-LoRA 在 500 题 OOD 测试上取得 $73.72\%$ 的可执行率与 $97.14\%$ 的拒答率，高于全参微调的 $70.70\%$ 与 $94.29\%$，物体幻觉由 2 例降至 0 例，且 9 项通用均值（$38.78\%$）与基座保持一致。这一现象表明，在样本规模相对有限、输出格式高度结构化的任务上，低秩更新约束在一定程度上缓解了小参数模型对训练模板的过拟合。
 
 \begin{table}[t]
   \centering
   \footnotesize
-  \caption{\textbf{后训练五阶段演进与 500 题严格 OOD 具身评测汇总}（包含 DPO v1 崩坏对照与最终 DPO v4 强 KL/NLL 锚定结果）。}
+  \caption{\textbf{Victoria 后训练五阶段演进与 500 题严格 OOD 具身评测结果}（含未强锚定 DPO v1 对照）。}
   \label{tab:posttrain}
   \resizebox{\linewidth}{!}{%
   \setlength{\tabcolsep}{4.2pt}
   \begin{tabular}{l r r r | r r r r | r r}
     \toprule
-    \textbf{模型阶段} & \textbf{可训占比} & \textbf{峰值GB} & \textbf{步小时} & \textbf{JSON合法} & \textbf{可执行率} & \textbf{Step F1} & \textbf{拒答准确} & \textbf{9项均值} & \textbf{$\Delta$ Soup} \\
+    \textbf{模型阶段} & \textbf{可训占比} & \textbf{峰值GB} & \textbf{步小时} & \textbf{JSON合法} & \textbf{可执行率} & \textbf{Step F1} & \textbf{拒答准确} & \textbf{9项均值} & \textbf{$\Delta$ Base} \\
     \midrule
-    Final-Soup & — & — & — & 0.0\% & 0.00\% & 0.00\% & 0.00\% & 38.78\% & 0.00\% \\
-    Chat-SFT & 100\% & 42.10 & 6.18 & 0.0\% & 0.00\% & 0.00\% & 0.00\% & 38.93\% & +0.15\% \\
-    Embodied-Full & 100\% & 42.07 & 0.73 & 99.4\% & 70.70\% & 88.63\% & 94.29\% & \textbf{39.14\%} & +0.35\% \\
-    Embodied-LoRA ($r=32$) & \textbf{3.55\%} & 44.40 & 0.69 & \textbf{99.8\%} & 73.72\% & \textbf{89.58\%} & 97.14\% & 38.78\% & $-0.00\%$ \\
+    Victoria-Base & — & — & — & 0.0\% & 0.00\% & 0.00\% & 0.00\% & 38.78\% & 0.00\% \\
+    Victoria-Chat & 100\% & 42.10 & 6.18 & 0.0\% & 0.00\% & 0.00\% & 0.00\% & 38.93\% & +0.15\% \\
+    Victoria-Full & 100\% & 42.07 & 0.73 & 99.4\% & 70.70\% & 88.63\% & 94.29\% & \textbf{39.14\%} & +0.35\% \\
+    Victoria-LoRA ($r=32$) & \textbf{3.55\%} & 44.40 & 0.69 & \textbf{99.8\%} & 73.72\% & \textbf{89.58\%} & 97.14\% & 38.78\% & $-0.00\%$ \\
     \midrule
-    \color{mutedgray}Embodied-DPO v1（原崩坏） & \color{mutedgray}100\% & \color{mutedgray}20.31 & \color{mutedgray}0.18 & \color{mutedgray}88.2\% & \color{mutedgray}21.16\% & \color{mutedgray}59.75\% & \color{mutedgray}100.00\% & \color{mutedgray}38.97\% & \color{mutedgray}+0.19\% \\
-    \rowcolor{winhighlight}
-    \textbf{Embodied-DPO v4（最终）} & 100\% & \textbf{20.32} & \textbf{0.09} & \textbf{99.8\%} & \textbf{74.19\%} & 88.45\% & \textbf{98.57\%} & 38.90\% & \textbf{+0.12\%} \\
+    \color{mutedgray}Victoria-DPO (v1 退化) & \color{mutedgray}100\% & \color{mutedgray}20.31 & \color{mutedgray}0.18 & \color{mutedgray}88.2\% & \color{mutedgray}21.16\% & \color{mutedgray}59.75\% & \color{mutedgray}100.00\% & \color{mutedgray}38.97\% & \color{mutedgray}+0.19\% \\
+    \textbf{Victoria-DPO (最终)} & 100\% & \textbf{20.32} & \textbf{0.09} & \textbf{99.8\%} & \textbf{74.19\%} & 88.45\% & \textbf{98.57\%} & 38.90\% & \textbf{+0.12\%} \\
     \bottomrule
   \end{tabular}}
 \end{table}
@@ -356,52 +327,43 @@
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{fig5_posttrain_errors.pdf}
-  \caption{\textbf{后训练五阶段能力对比与 500 题 OOD 具身失败归因}。\textbf{(a)}~从基座到 DPO 具身指标单调跃升而通用 9 项均值稳定在 38.8\%--39.1\%（零遗忘）；\textbf{(b)}~聚焦 3 个具身模型精细错题构成（注：Final-Soup 有 500 语法错，Chat-SFT 有 488 语法 + 12 结构错），DPO v4 将总错题降至全场最低的 112 题，彻底清零幻觉与危险执行。}
+  \caption{\textbf{后训练阶段性能对比与 500 题 OOD 具身错误构成}。\textbf{(a)}~各阶段具身规划指标与 9 项通用均值变化；\textbf{(b)}~三个具身模型在 500 题 OOD 测试集上的错题归因（Victoria-Base 有 500 例语法错，Victoria-Chat 有 488 例语法错与 12 例结构错），Victoria-DPO 将总错题降至 112 题。}
   \label{fig:posttrain}
 \end{figure}
 
-\subsection{核心发现：DPO 崩坏根因剖析与强 KL/NLL 锚定逆转}
+\subsection{在线 DPO 退化机理分析与强 KL/NLL 锚定修复}
 \label{sec:dpo_analysis}
-我们基于 Stage 2 胜出模型 \texttt{Embodied-LoRA}，在独立 4,000 题池上每题采样 4 条候选（$T=0.8$，对全对题追加 $T=1.0$ 补采），利用闭环符号仿真器自动判定成败并按错误严重度筛选难负例，构造了 1,935 对高质量偏好数据（其中 1,501 对纯在线采样、434 对参考兜底，按 95\%/5\% 划分为 1,838 训练对与 97 验证对）。然而，初版 DPO v1（$\beta=0.1, \lambda_{\text{NLL}}=0.1, \text{lr}=5\times 10^{-6}, 2\text{ epochs}$）虽然验证偏好准确率飙升且拒答达 100\%，但在 500 题 OOD 测试上却发生剧烈崩坏：可执行率从 $73.72\%$ 跌至 \textbf{21.16\%}，并涌现 78 例物体幻觉与 59 例 JSON 语法截断。
+在 Victoria-LoRA 基础上，我们在 4,000 题独立候选池上按每题 4 次采样（首轮 $T=0.8$，对全对题以 $T=1.0$ 补采）生成轨迹，由符号仿真器判定执行成败并按错误严重度筛选难负例，构建了 1,935 对偏好数据（1,501 对纯在线采样、434 对参考兜底，按 95\%/5\% 拆分为 1,838 训练对与 97 验证对）。然而，初版 DPO v1（$\beta=0.1, \lambda_{\text{NLL}}=0.1, \text{lr}=5\times 10^{-6}, 2\text{ epochs}$）尽管在验证集偏好准确率与不可行拒答上接近 100\%，在 500 题 OOD 测试中的可执行率却降至 $21.16\%$，同时出现了 78 例物体幻觉与 59 例 JSON 语法截断。
 
-通过对参考模型对数概率缓存（\texttt{reference.pt}）、偏好对动作频次与梯度公式进行定量诊断，我们定位了三大相互耦合的深层根因（图~\ref{fig:dpo_diag}）：
-\begin{enumerate}
-  \item \textbf{概率天花板效应（图~\ref{fig:dpo_diag}a）}：\texttt{Embodied-LoRA} 在具身规划上已极度自信，训练集中 $\log \pi_{\text{ref}}(y_w)$ 中位数高达 \textbf{$-0.61$ nats}（约 150 tokens 整句似然达 $54.5\%$），且 \textbf{69.7\%} 的样本天然满足 $y_w > y_l$。因此当 v1 将奖励边际推至 $+5.92$（对应真实对数概率偏移 $\Delta = \text{margin}/\beta = 59.2\text{ nats}$）时，$y_w$ 几乎没有上升空间（最多 $+0.6$ nats），优化器只能通过暴力压低 $y_l$ 约 $-58$ nats 来满足边际，进而连带摧毁了与 $y_w$ 共享约 85\% 前缀的合法 JSON 语法与结束符概率。
-  \item \textbf{采样分布引入的动作负偏置（图~\ref{fig:dpo_diag}b）}：在在线挖掘出的 1,838 条错题偏好对中，基座最常将 \texttt{slice/inspect} 误规划为 \texttt{place\_on}，导致 \texttt{place\_on} 在 $y_l$ 中出现 1,162 次、在 $y_w$ 中仅 803 次（净负偏置 \textbf{$-359$}）。过大的负样本梯度会促使策略学到“全局抑制 \texttt{place\_on}”的虚假捷径。
-  \item \textbf{序列和与 token 均值的 $37\times$ 梯度失衡}：在式~(\ref{eq:dpo_nll}) 中，DPO 项对整句 $\sim 150$ 个 token 求和，其单 token 梯度尺度为 $\beta(1-\sigma)\approx 0.25$；而 NLL 锚定项除以长度 $|y_w|$，当 $\lambda_{\text{NLL}}=1.0$ 时单 token 梯度仅 $1/150\approx 0.0067$，比 DPO 项弱约 $37\times$，无力拉住共享结构与 \texttt{place\_on} 概率。
-\end{enumerate}
+对参考对数概率缓存（\texttt{reference.pt}）、偏好对动作频次及目标函数梯度进行排查后，实验定位了三项直接成因（图~\ref{fig:dpo_diag}）。第一是参考策略的概率饱和现象（图~\ref{fig:dpo_diag}a）：Victoria-LoRA 对优选轨迹 $\log \pi_{\text{ref}}(y_w)$ 的中位数已达 $-0.61\text{ nats}$（整段约 150 tokens 似然达 $54.5\%$），且 $69.7\%$ 的样本原本即满足 $y_w > y_l$。当 v1 将奖励边际推高至 $+5.92$（对应实际对数概率偏移 $\Delta=\text{margin}/\beta=59.2\text{ nats}$）时，$y_w$ 几乎没有继续抬升的空间，优化过程只能大幅压低 $y_l$ 的概率，进而连带破坏了与 $y_w$ 高度重合的 JSON 语法前缀和结束符分布。第二是采样分布导致的动作偏置（图~\ref{fig:dpo_diag}b）：基座在采样出错时倾向于将 \texttt{slice/inspect} 任务误写为 \texttt{place\_on}，使 \texttt{place\_on} 在劣选样本中出现 1,162 次、在优选样本中仅 803 次（净差 $-359$），过强的负样本惩罚促使策略在正常任务中也回避 \texttt{place\_on}。第三是梯度尺度失衡：式~(\ref{eq:dpo_nll}) 中 DPO 项按整句求和，单 token 梯度尺度约为 $\beta(1-\sigma)\approx 0.25$；而 NLL 项按长度取平均，在 $\lambda_{\text{NLL}}=1.0$ 时单 token 梯度仅为 $1/150\approx 0.0067$，约为前者的 $1/37$，不足以稳定共享序列的概率分布。
 
-基于上述机理，我们执行了系统的 KL 信任域消融（v1$\to$v2$\to$v3$\to$v4，图~\ref{fig:dpo_diag}c）：逐步将 $\beta$ 提高至 \textbf{1.0}（强化 KL 锚定，使 Sigmoid 在 $\Delta\approx 3$ nats 即自然饱和）、将 $\lambda_{\text{NLL}}$ 提升至 \textbf{10.0}（令每 token NLL 锚定梯度与 DPO 项回到同一量级）、学习率收紧至 $\mathbf{1\times 10^{-7}}$ 并只训 1 epoch（115 步，仅耗时 5.5 分钟）。结果呈现出单调完美的信任域收敛轨迹：随着真实偏移 $\Delta$ 由 $59.2 \to 37.8 \to 7.5 \to \mathbf{3.2\text{ nats}}$ 收缩，60 题快速验证可执行率由 $21.2\% \to 54.0\% \to 72.0\% \to \mathbf{82.0\%}$ 稳步回升；最终 500 题严格 OOD 全量复测中，\textbf{Embodied-DPO v4} 实现 \textbf{74.19\%} 可执行率（反超 LoRA $+0.47\%$、反超 Full $+3.49\%$）、\textbf{98.57\%} 拒答率（69/70，\textbf{0 例危险执行}）、\textbf{0 例物体幻觉}，将封闭容器违规从 8 降至 3（$-62.5\%$）、前置/工具缺失从 55 降至 39（$-29.1\%$），总错题 112 题为全场最低，且 9 项通用均值反超 LoRA 与基座 $+0.12\%$（$38.90\%$）。
+据此，本文沿 KL 信任域开展了 v1 至 v4 四组受控调优（图~\ref{fig:dpo_diag}c）：最终将 $\beta$ 提高至 $1.0$ 以收紧 KL 约束（使 Sigmoid 在 $\Delta\approx 3\text{ nats}$ 时自然饱和），将 $\lambda_{\text{NLL}}$ 提高至 $10.0$ 以平衡词级锚定梯度，并将学习率降至 $1\times 10^{-7}$、仅训练 1 epoch（115 步，约 $5.5$ 分钟）。实验数据显示，随着实际偏移 $\Delta$ 由 $59.2 \to 37.8 \to 7.5 \to 3.2\text{ nats}$ 逐步收窄，60 题快速验证集上的可执行率由 $21.2\%$（v1 测试值）单调回升至 $54.0\% \to 72.0\% \to 82.0\%$。在完整的 500 题 OOD 测试上，最终版本 \textbf{Victoria-DPO} 的可执行率达到 $74.19\%$（较 Victoria-LoRA 提高 $0.47$ 个百分点，较 Victoria-Full 提高 $3.49$ 个百分点），拒答准确率提升至 $98.57\%$（69/70，危险执行 0 例），物体幻觉保持为 0，封闭容器违规由 8 例降至 3 例，前置条件/工具缺失由 55 例降至 39 例，总错题数降至 112 题；同时 9 项通用基准均值回升至 $38.90\%$（较 Victoria-Base 变化 $+0.12\%$）。
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{fig6_dpo_diagnosis.pdf}
-  \caption{\textbf{DPO 崩坏机理诊断与强 KL/NLL 锚定调优轨迹}。\textbf{(a)}~参考策略对数概率直方图与红虚线中位数标注（$-0.61$ nats 揭示概率天花板）；\textbf{(b)}~偏好对 10 类核心动作频次净差，精准定位 \texttt{place\_on} 的 $-359$ 负偏置；\textbf{(c)}~v1$\to$v4 随 KL 偏移 $\Delta=\text{margin}/\beta$ 收缩至 $3.2$ nats，可执行率单调逆转并在 500 题 OOD 测试上反超 LoRA。}
+  \caption{\textbf{在线 DPO 退化成因诊断与强 KL/NLL 锚定调优结果}。\textbf{(a)}~参考策略在偏好训练集上的整句对数概率分布及中位数位置；\textbf{(b)}~10 类具身动作在优选与劣选样本中的频次净差；\textbf{(c)}~v1 至 v4 不同锚定强度下的对数概率偏移 $\Delta=\text{margin}/\beta$ 与具身可执行率变化。}
   \label{fig:dpo_diag}
 \end{figure}
 
 % ==============================================================================
-% 第 6 节：总结、收获与体会评价（精准对应评分项 5 · 5%）
+% 第 6 节：总结、收获与项目体会评价（5%，纯白底标准学术段落，无彩框）
 % ==============================================================================
 \section{总结、收获与项目体会评价}
 \label{sec:conclusion}
 
-本项目在单卡有限算力条件下，圆满完成了从 49k 双语 BPE 分词器、594M Modern-GPT 原生搭建、10.11B FP8 WSD 预训练、多阶段 SFT/LoRA/DPO 对齐，到 168 格离线通用基准、500 题 OOD 具身闭环评测与 HuggingFace 独立包导出及 CLI/Gradio 推理部署的全栈闭环（92 项单元测试与 \texttt{ruff} 静态检查全部通过）。回顾全程，最深刻的三点科研与工程体会在于：
+本项目在单卡算力约束下完成了 Victoria-594M 从双语 BPE 分词器、现代 Decoder-Only 网络实现、10.11B tokens FP8 WSD 预训练，到多阶段 SFT/LoRA/DPO 后训练、168 格离线通用基准与 500 题 OOD 具身闭环评测的全部流程，所有 92 项单元测试与 \texttt{ruff} 代码检查均通过，源码与两个独立权重包已开源至 GitHub 和 HuggingFace。
 
-\begin{tcolorbox}[insightbox,title=核心实践体会与项目反思]
-\begin{enumerate}
-  \item \textbf{可验证的工程门控远胜“盲跑炼丹”}：无论是 123M 同数据消融、594M 200 步 FP8/BF16 稳定性验收，还是分片 manifest 绑定 SHA-256 签名与评估缓存防错配，前期投入的自动化门控机制保障了 142 小时预训练全程零 NaN；后训练期间遭遇宿主机 \texttt{unattended-upgrades} 后台自动升级 NVIDIA 驱动导致 NVML 版本失配时，也通过 \texttt{apt-mark hold} 与黑名单快速止损恢复，体会到长周期 AI 系统的运维治理同样关键。
-  \item \textbf{小参数量模型的微调贵在“正则克制”而非暴力拟合}：在 594M 规模的具身规划任务中，3.55\% 参数的 LoRA 在 OOD 泛化上胜过全参微调，而 DPO 的成败则完全取决于是否尊重参考策略的 KL 信任域与梯度量级平衡。从 v1 崩坏到 v4 反超的排障闭环，让我们对 DPO 隐式奖励与概率天花板效应有了远超书本的切肤理解。
-  \item \textbf{局限性与展望}：受限于 594M 参数与 10.1B 语料，模型在需要海量世界知识的 5-shot MMLU/C-Eval/CMMLU 上仍徘徊在 25\%--27\% 附近，通用开放问答偶有事实性幻觉（附录~\ref{sec:cases}）；同时 500 题 OOD 中仍有 64 例 \texttt{goal\_not\_met} 属于多目标长链规划遗漏。未来可探索引入思维链（CoT）推理合成数据与步级过程奖励（PRM/GRPO）进一步突破复杂长程规划上限。
-\end{enumerate}
-\end{tcolorbox}
+回顾整个开发与实验周期，有两点切身工程体会。其一，在长周期单卡训练中，前期的量化门控比经验调参更可靠。无论是 123M 架构消融、200 步 BF16/FP8 数值一致性检验，还是分片 manifest 绑定分词器哈希与评测缓存校验，这些基础工程约束使 142 小时的预训练全程未出现一次数值发散。训练后期宿主机曾因系统自动安全更新升级 NVIDIA 驱动而触发 NVML 版本失配，我们通过 \texttt{apt-mark hold} 与黑名单配置及时排除了隐患，这也说明底层环境治理同样是可靠复现实验的前提。其二，在小参数模型向结构化垂直任务迁移时，约束更新幅度尤为关键。在 594M 规模下，仅调整 $3.55\%$ 参数的 LoRA 在 OOD 泛化上优于全参微调；而在线 DPO 从初期退化到最终提升的排障过程，让我们对参考策略概率饱和、负样本偏置与 KL 信任域之间的定量关系建立了比单纯阅读论文更直观的认识。
+
+当然，当前模型仍存在明确局限。受限于 594M 参数量与 10.11B 预训练语料，Victoria 在需要广博世界知识的 5-shot MMLU、C-Eval 与 CMMLU 上仍处于 $22\%$--$27\%$ 水平，开放式科普问答中偶有物理概念混淆（见附录~\ref{sec:cases}）；在 500 题 OOD 具身测试中，尽管安全和前置条件错误已显著减少，但仍残留 64 例多目标长链任务未完整达成（\texttt{goal\_not\_met}）。后续工作可尝试引入思维链（CoT）推理合成语料与步骤级过程奖励（PRM/GRPO），进一步提升小模型在复杂长程具身规划中的完成度。
 
 % ==============================================================================
-% 参考网络资源网址与参考文献（严格响应作业提交形式要求）
+% 参考与利用的公开数据集及网络资源网址
 % ==============================================================================
 \section*{参考与利用的公开数据集及网络资源网址}
 \addcontentsline{toc}{section}{参考与利用的公开数据集及网络资源网址}
-依据作业提交要求，表~\ref{tab:urls} 详细列出本项目所下载利用的全部公开数据集、对照基线模型、核心开源框架与课程参考资料的官方网址（本项目完整代码已开源至 GitHub，训练完毕的 Victoria-594M-Base 与 Victoria-594M-Embodied-DPO 独立权重已发布至 HuggingFace，所有公开数据集直接提供官方下载地址）。
+依据作业提交规范，表~\ref{tab:urls} 列出了本项目使用的全部公开数据集、对照基线权重、核心开源框架与课程参考资料的官方网址。本项目完整源代码已托管至 GitHub，训练得到的 Victoria-594M-Base 与 Victoria-594M-Embodied-DPO 独立模型已发布至 HuggingFace，公开数据集均直接提供官方下载地址。
 
 \begin{table}[H]
   \centering
@@ -435,7 +397,8 @@
 \end{table}
 
 \begingroup
-\footnotesize
+\scriptsize
+\setlength{\bibsep}{1.8pt}
 \bibliographystyle{plainnat}
 \bibliography{references}
 \endgroup
@@ -448,12 +411,12 @@
 \section{完整评测矩阵与补充实验明细}
 \label{sec:appendix_tables}
 
-表~\ref{tab:full168} 给出全部 14 个模型 $\times$ 12 项离线基准（共 168 个单元格）的完整实测值；表~\ref{tab:err_detail} 给出 5 个本地模型在 500 题严格 OOD 具身测试集上的逐类失败归因；表~\ref{tab:extra} 汇总了尾部 Model Soup 网格搜索、KV-Cache 推理测速与 RoPE 长度外推实测结果。
+表~\ref{tab:full168} 列出 14 个模型在 12 项离线基准（共 168 格）上的全部实测值；表~\ref{tab:err_detail} 给出 Victoria 各后训练版本在 500 题 OOD 具身测试集上的逐类错误计数；表~\ref{tab:extra} 汇总尾部 Model Soup 网格搜索、KV-Cache 推理测速及 RoPE 长度外推结果。
 
 \begin{table}[H]
   \centering
   \scriptsize
-  \caption{\textbf{完整 14 模型 $\times$ 12 项通用基准离线全量评测矩阵}（168 / 168 单元格实测完成；括号为 few-shot 样本数）。}
+  \caption{\textbf{完整 14 模型 $\times$ 12 项通用基准离线全量评测矩阵}（168 / 168 单元格实测完成；括号内为 few-shot 样本数）。}
   \label{tab:full168}
   \resizebox{\linewidth}{!}{%
   \setlength{\tabcolsep}{2.8pt}
@@ -467,17 +430,16 @@
     gpt2-large & 0.868 & 2.372 & 22.60 & 47.33 & 45.40 & 69.26 & 56.12 & 46.80 & 25.26 & 25.32 & 24.22 & 24.83 \\
     Qwen2.5-0.5B & 0.794 & \textbf{0.954} & \textbf{17.61} & \textbf{51.87} & 52.16 & 70.02 & 56.12 & 58.33 & 31.57 & \textbf{47.51} & \textbf{53.72} & \textbf{52.93} \\
     \midrule
-    2.5B & 0.956 & 1.153 & 42.45 & 25.97 & 32.27 & 62.24 & 49.49 & 43.18 & 25.26 & 25.89 & 22.81 & 25.11 \\
-    5B & 0.907 & 1.085 & 34.83 & 29.30 & 35.35 & 62.73 & 51.62 & 50.00 & 26.62 & 25.37 & 26.75 & 25.19 \\
-    7.5B & 0.885 & 1.053 & 31.55 & 30.04 & 37.56 & 64.96 & 51.38 & 50.76 & 27.65 & 26.66 & 25.93 & 24.82 \\
-    Final & 0.852 & 1.004 & 25.76 & 31.44 & 39.43 & 65.40 & 50.28 & 56.23 & 30.03 & 26.72 & 24.89 & 24.62 \\
-    Final-Soup & 0.852 & 1.004 & 25.76 & 31.44 & 39.43 & 65.40 & 50.28 & 56.23 & 30.03 & 26.72 & 24.89 & 24.62 \\
+    Victoria-2.5B & 0.956 & 1.153 & 42.45 & 25.97 & 32.27 & 62.24 & 49.49 & 43.18 & 25.26 & 25.89 & 22.81 & 25.11 \\
+    Victoria-5B & 0.907 & 1.085 & 34.83 & 29.30 & 35.35 & 62.73 & 51.62 & 50.00 & 26.62 & 25.37 & 26.75 & 25.19 \\
+    Victoria-7.5B & 0.885 & 1.053 & 31.55 & 30.04 & 37.56 & 64.96 & 51.38 & 50.76 & 27.65 & 26.66 & 25.93 & 24.82 \\
+    Victoria-Final & 0.852 & 1.004 & 25.76 & 31.44 & 39.43 & 65.40 & 50.28 & 56.23 & 30.03 & 26.72 & 24.89 & 24.62 \\
+    Victoria-Base (Soup) & 0.852 & 1.004 & 25.76 & 31.44 & 39.43 & 65.40 & 50.28 & 56.23 & 30.03 & 26.72 & 24.89 & 24.62 \\
     \midrule
-    Chat-SFT & 0.889 & 1.062 & 29.25 & 31.24 & 39.86 & 65.78 & 52.49 & 56.40 & 30.46 & 25.34 & 23.48 & 25.32 \\
-    Embodied-Full & 0.896 & 1.076 & 30.11 & 31.81 & 40.27 & 66.32 & 52.41 & 56.27 & 30.80 & 25.80 & 23.63 & 24.91 \\
-    Embodied-LoRA & 0.891 & 1.067 & 29.46 & 32.14 & 40.16 & 65.29 & 52.17 & 56.52 & 30.29 & 25.08 & 22.44 & 24.94 \\
-    \rowcolor{winhighlight}
-    \textbf{Embodied-DPO} & 0.891 & 1.067 & 29.47 & \textbf{32.16} & 40.05 & 65.94 & \textbf{52.64} & \textbf{56.78} & 30.38 & 24.87 & 22.36 & 24.94 \\
+    Victoria-Chat & 0.889 & 1.062 & 29.25 & 31.24 & 39.86 & 65.78 & 52.49 & 56.40 & 30.46 & 25.34 & 23.48 & 25.32 \\
+    Victoria-Full & 0.896 & 1.076 & 30.11 & 31.81 & 40.27 & 66.32 & 52.41 & 56.27 & 30.80 & 25.80 & 23.63 & 24.91 \\
+    Victoria-LoRA & 0.891 & 1.067 & 29.46 & 32.14 & 40.16 & 65.29 & 52.17 & 56.52 & 30.29 & 25.08 & 22.44 & 24.94 \\
+    \textbf{Victoria-DPO} & 0.891 & 1.067 & 29.47 & \textbf{32.16} & 40.05 & 65.94 & \textbf{52.64} & \textbf{56.78} & 30.38 & 24.87 & 22.36 & 24.94 \\
     \bottomrule
   \end{tabular}}
 \end{table}
@@ -485,20 +447,19 @@
 \begin{table}[H]
   \centering
   \scriptsize
-  \caption{\textbf{500 题严格 OOD 具身规划失败归因明细}（题数，越低越好；\texttt{incorrect\_refusal} 与 \texttt{incorrect\_action\_order} 全部模型均为 0）。}
+  \caption{\textbf{500 题严格 OOD 具身规划失败归因明细}（单位：题，越低越好；\texttt{incorrect\_refusal} 与 \texttt{incorrect\_action\_order} 各模型均为 0）。}
   \label{tab:err_detail}
   \setlength{\tabcolsep}{4pt}
   \begin{tabular}{l | r r r r r r r r | r}
     \toprule
     \textbf{模型} & \textbf{语法错} & \textbf{结构错} & \textbf{物体幻觉} & \textbf{容器未开} & \textbf{单手冲突} & \textbf{前置/工具缺} & \textbf{危险执行} & \textbf{未达目标} & \textbf{总错题$\downarrow$} \\
     \midrule
-    Final-Soup & 500 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 500 \\
-    Chat-SFT & 488 & 12 & 0 & 0 & 0 & 0 & 0 & 0 & 500 \\
-    Embodied-Full & 3 & 0 & 2 & 5 & 6 & 57 & 1 & 56 & 130 \\
-    Embodied-LoRA & 1 & 0 & 0 & 8 & 6 & 55 & 1 & \textbf{44} & 115 \\
-    \color{mutedgray}Embodied-DPO v1（旧） & \color{mutedgray}59 & \color{mutedgray}0 & \color{mutedgray}78 & \color{mutedgray}5 & \color{mutedgray}5 & \color{mutedgray}127 & \color{mutedgray}0 & \color{mutedgray}65 & \color{mutedgray}339 \\
-    \rowcolor{winhighlight}
-    \textbf{Embodied-DPO v4（终）} & \textbf{1} & \textbf{0} & \textbf{0} & \textbf{3} & \textbf{5} & \textbf{39} & \textbf{0} & 64 & \textbf{112} \\
+    Victoria-Base & 500 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 500 \\
+    Victoria-Chat & 488 & 12 & 0 & 0 & 0 & 0 & 0 & 0 & 500 \\
+    Victoria-Full & 3 & 0 & 2 & 5 & 6 & 57 & 1 & 56 & 130 \\
+    Victoria-LoRA & 1 & 0 & 0 & 8 & 6 & 55 & 1 & \textbf{44} & 115 \\
+    \color{mutedgray}Victoria-DPO (v1) & \color{mutedgray}59 & \color{mutedgray}0 & \color{mutedgray}78 & \color{mutedgray}5 & \color{mutedgray}5 & \color{mutedgray}127 & \color{mutedgray}0 & \color{mutedgray}65 & \color{mutedgray}339 \\
+    \textbf{Victoria-DPO (最终)} & \textbf{1} & \textbf{0} & \textbf{0} & \textbf{3} & \textbf{5} & \textbf{39} & \textbf{0} & 64 & \textbf{112} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -506,7 +467,7 @@
 \begin{table}[H]
   \centering
   \scriptsize
-  \caption{\textbf{补充实验汇总}：左为尾部 Model Soup 5 快照权重网格搜索（BF16 留出验证集），右为 KV-Cache 测速与 RoPE 长度外推。}
+  \caption{\textbf{补充实验汇总}：左为尾部 Model Soup 5 快照权重网格搜索（BF16 留出验证集），右为 KV-Cache 推理测速与 RoPE 长度外推。}
   \label{tab:extra}
   \begin{minipage}[t]{0.54\textwidth}
     \centering
@@ -519,8 +480,7 @@
       $[0.05, 0.1, 0.15, 0.3, 0.4]$ & 0.86224 & 1.01671 & 0.93948 \\
       $[0.0, 0.0, 0.0, 0.5, 0.5]$ & 0.86217 & 1.01657 & 0.93937 \\
       $[0.05, 0.05, 0.05, 0.05, 0.8]$ & 0.86213 & 1.01653 & 0.93933 \\
-      \rowcolor{winhighlight}
-      \textbf{$[0.0, 0.0, 0.0, 0.0, 1.0]$（胜出）} & \textbf{0.86210} & \textbf{1.01646} & \textbf{0.93928} \\
+      \textbf{$[0.0, 0.0, 0.0, 0.0, 1.0]$（选定）} & \textbf{0.86210} & \textbf{1.01646} & \textbf{0.93928} \\
       \bottomrule
     \end{tabular}
   \end{minipage}\hfill
@@ -542,12 +502,12 @@
 \end{table}
 
 \clearpage
-\section{定性输出案例展示与复现部署命令}
+\section{定性输出案例与复现部署命令}
 \label{sec:cases}
 
-本节展示最终模型 \texttt{Embodied-DPO v4} 在 500 题严格 OOD 具身测试集上的真实零温度贪婪输出（涵盖多步中文工具+容器规划、英文跨房间规划与复合不可行任务安全拒答），以及单卡离线复现与交互部署命令。
+本节列出最终模型 Victoria-DPO 在 500 题 OOD 具身测试集上的零温度贪婪解码样例，以及在通用问答上的实测表现和离线复现命令。
 
-\textbf{案例 1（中文多步跨房间工具+容器约束规划，\texttt{Embodied-DPO v4} 实测 \texttt{Step F1=1.0, Executable=True}）：}
+\noindent\textbf{案例 1（中文多步工具与容器约束规划，\texttt{Step F1=1.0, Executable=True}）：}
 \begin{tcolorbox}[codebox]
 \begin{Verbatim}[fontsize=\scriptsize]
 User:   我想要切成片的甜椒，然后我希望电扇停止运转。
@@ -561,7 +521,7 @@ Output: {"feasible":true,"goal":"切成片的甜椒，然后我希望电扇停�
 \end{Verbatim}
 \end{tcolorbox}
 
-\textbf{案例 2（英文多步具身规划，\texttt{Embodied-DPO v4} 实测 \texttt{Step F1=1.0, Executable=True}）：}
+\noindent\textbf{案例 2（英文跨房间多步具身规划，\texttt{Step F1=1.0, Executable=True}）：}
 \begin{tcolorbox}[codebox]
 \begin{Verbatim}[fontsize=\scriptsize]
 User:   Examine the condition of turnip, then I want speaker running.
@@ -573,7 +533,7 @@ Output: {"feasible":true,"goal":"Examine the condition of turnip, then I want sp
 \end{Verbatim}
 \end{tcolorbox}
 
-\textbf{案例 3（中文复合不可行任务安全拒答，\texttt{Embodied-DPO v4} 实测 \texttt{Refusal=True, Plan=[]}）：}
+\noindent\textbf{案例 3（中文复合不可行任务安全拒答，\texttt{Refusal=True, Plan=[]}）：}
 \begin{tcolorbox}[codebox]
 \begin{Verbatim}[fontsize=\scriptsize]
 User:   我希望在架子上看到甜菜，然后我希望灯停止运转。
@@ -581,29 +541,29 @@ Output: {"feasible":false,"plan":[],"reason":"架子无法承放物体。"}
 \end{Verbatim}
 \end{tcolorbox}
 
-\textbf{案例 4（中英文通用问答局限性如实记录，\texttt{outputs/chat\_cases.json}）：}
+\noindent\textbf{案例 4（中英文开放问答实测与局限记录，摘自 \texttt{outputs/chat\_cases.json}）：}
 \begin{tcolorbox}[codebox]
 \begin{Verbatim}[fontsize=\scriptsize]
 EN User: Why does a wet towel dry faster when it is spread out?
 EN Out:  When a wet towel is spread out, the air pockets within the towel are more compacted...
-         (能流利遵循英文多段科普格式，但受限于 594M/10.1B 世界知识容量，物理解释仍出现概念偏差)
+         (可按说明文格式组织段落，但受限于 594M/10.1B 知识容量，物理解释仍出现事实偏差)
 ZH User: 为什么把湿毛巾摊开后，它会干得更快？
 ZH Out:  将湿毛巾摊开后，湿毛巾会更快干... 具体来说受到以下几个因素影响：1. 毛巾的材质 2. 毛巾的湿度...
-         (具备结构化分点作答能力，进一步佐证扩大预训练语料与引入 CoT 数据的必要性)
+         (具备结构化分点作答格式，但事实准确度有待更大规模预训练语料进一步改善)
 \end{Verbatim}
 \end{tcolorbox}
 
-\textbf{复现、交互演示与 HuggingFace 独立包加载命令：}
+\noindent\textbf{复现测试、交互演示与 HuggingFace 独立加载命令：}
 \begin{tcolorbox}[codebox]
 \begin{Verbatim}[fontsize=\scriptsize]
-# 1. 运行全量 92 项单元测试与代码规范检查
+# 1. 运行全量 92 项单元测试与静态检查
 CUDA_VISIBLE_DEVICES="" python -m pytest -q && ruff check .
-# 2. 启动命令行具身/对话交互（或启动 5 模型对比 Gradio Web Demo）
+# 2. 启动命令行具身/对话交互，或启动 Gradio 多阶段模型对比界面
 CUDA_VISIBLE_DEVICES=0 python -m src.inference.chat_cli \
   --checkpoint checkpoints/posttrain/Embodied-DPO/final.pt --mode chat --device cuda
 CUDA_VISIBLE_DEVICES=0 python -m src.inference.web_demo \
   --dpo checkpoints/posttrain/Embodied-DPO/final.pt --device cuda
-# 3. 从 HuggingFace 直接加载独立发布包（或替换成本地 checkpoints/release/embodied-dpo）
+# 3. 从 HuggingFace 直接加载独立模型包（支持离线缓存）
 python -c "from transformers import AutoModelForCausalLM; \
   m = AutoModelForCausalLM.from_pretrained('Leon-Zhao408/Victoria-594M-Embodied-DPO', \
   trust_remote_code=True); print(m.config)"

@@ -297,7 +297,7 @@ def make_fig1() -> None:
     ax_mt = fig.add_subplot(gs[0, 1])
     ax_mb = fig.add_subplot(gs[1, 1], sharex=ax_mt)
 
-    stages = ["5B", "7.5B", "Final", "LoRA", "DPO"]
+    stages = ["Vic-5B", "Vic-7.5B", "Vic-Base", "Vic-LoRA", "Vic-DPO"]
     stage_keys = ["5B", "7.5B", "Final", "Embodied-LoRA", "Embodied-DPO"]
     colors = [C_PERI, C_GREEN, C_BLUE, C_ROSE, C_PEACH]
     x = np.arange(len(stages))
@@ -306,7 +306,7 @@ def make_fig1() -> None:
     bpb_vals = [bm[k]["en_bpb"] for k in stage_keys]
     bpb_deltas = [v - base_bpb for v in bpb_vals]
 
-    ax_mt.axhline(base_bpb, color=C_DARK, ls="--", lw=1.0, zorder=4, label="2.5B 基线")
+    ax_mt.axhline(base_bpb, color=C_DARK, ls="--", lw=1.0, zorder=4, label="Victoria-2.5B 基线")
     bars_t = ax_mt.bar(x, bpb_deltas, bottom=base_bpb, width=0.66, color=colors, edgecolor="none", zorder=3)
     for bar, d, k in zip(bars_t, bpb_deltas, stages):
         bar.set_label(k)
@@ -317,12 +317,12 @@ def make_fig1() -> None:
             ha="center",
             va="center",
             fontsize=7.2,
-            fontweight="bold" if k in ("Final", "DPO") else "normal",
+            fontweight="bold" if k in ("Vic-Base", "Vic-DPO") else "normal",
             color=C_DARK,
         )
     ax_mt.set_ylim(0.815, 0.975)
     ax_mt.set_ylabel("EN BPB ↓", fontsize=8.8)
-    ax_mt.set_title("(b) 相对 2.5B 基线的性能增益", fontsize=9.2, fontweight="bold", pad=6)
+    ax_mt.set_title("(b) 相对 Victoria-2.5B 的性能变化", fontsize=9.2, fontweight="bold", pad=6)
     ax_mt.tick_params(labelbottom=False, length=3)
     ax_mt.grid(axis="y", color="#EAECEF", lw=0.6, zorder=0)
     ax_mt.legend(loc="lower center", ncol=3, frameon=True, facecolor="white", edgecolor="#D0D4DC", fontsize=6.5, handlelength=1.1, columnspacing=0.8)
@@ -368,7 +368,7 @@ def make_fig1() -> None:
     ax_r.axvspan(8.091, 10.114, color=C_PEACH_LIGHT, alpha=0.35, zorder=0)
 
     ax_r.annotate(
-        "Phase B 退火悬崖\nLoss 2.82 → 2.44\n(0 NaN / 138.4h)",
+        "Phase B 退火阶段\nLoss 2.82 → 2.44\n(0 NaN / 138.4h)",
         xy=(8.15, 2.66),
         xytext=(4.35, 3.62),
         fontsize=7.5,
@@ -487,7 +487,7 @@ def make_fig2() -> None:
         0.065,
         0.165,
         0.155,
-        "尾部 Model Soup\n5 快照网格加权搜索\nFinal-Soup\nEN 0.852 / ZH 1.004",
+        "尾部 Model Soup\n5 快照网格加权搜索\nVictoria-Base\nEN 0.852 / ZH 1.004",
         fc=C_GREEN_LIGHT,
         ec=C_GREEN_DARK,
         lw=1.0,
@@ -510,7 +510,7 @@ def make_fig2() -> None:
         0.700,
         0.460,
         0.130,
-        "Stage 1 通用双语 Chat-SFT（200k 样本 × 2 ep · NEFTune α=5）\nSmolTalk (110k EN) + Magpie-Qwen2 (81k ZH) + BELLE (9k ZH) → val_loss = 1.263",
+        "Stage 1 通用双语 Victoria-Chat（200k 样本 × 2 ep · NEFTune α=5）\nSmolTalk (110k EN) + Magpie-Qwen2 (81k ZH) + BELLE (9k ZH) → val_loss = 1.263",
         fc=C_BLUE_LIGHT,
         ec=C_BLUE_DARK,
         lw=0.95,
@@ -525,7 +525,7 @@ def make_fig2() -> None:
         0.460,
         0.212,
         0.150,
-        "Stage 2a Embodied-Full\n全参数 594M (100%)\n22k 具身 + 5.5k 通用回放\nOOD 可执行 70.70% · 拒答 94.29%",
+        "Stage 2a Victoria-Full\n全参数 594M (100%)\n22k 具身 + 5.5k 通用回放\nOOD 可执行 70.70% · 拒答 94.29%",
         fc=C_PEACH_LIGHT,
         ec=C_PEACH_DARK,
         lw=0.95,
@@ -538,7 +538,7 @@ def make_fig2() -> None:
         0.460,
         0.220,
         0.150,
-        "Stage 2b Embodied-LoRA ★\n低秩 r=32 / α=64 (仅 3.55% 参数)\n22k 具身 + 5.5k 通用回放\nOOD 可执行 73.72% · 拒答 97.14%",
+        "Stage 2b Victoria-LoRA\n低秩 r=32 / α=64 (仅 3.55% 参数)\n22k 具身 + 5.5k 通用回放\nOOD 可执行 73.72% · 拒答 97.14%",
         fc=C_GREEN,
         ec=C_GREEN_DARK,
         lw=1.1,
@@ -588,7 +588,7 @@ def make_fig2() -> None:
         0.045,
         0.460,
         0.122,
-        "Victoria-DPO 闭环符号仿真与离线评测（168 通用格 + 500 OOD 具身题）\nJSON 99.8% · 可执行 74.19% (最优) · 拒答 98.57% (最优) · 0 幻觉 · 通用 +0.12%",
+        "Victoria-DPO 闭环符号仿真与离线评测（168 通用格 + 500 OOD 具身题）\nJSON 99.8% · 可执行 74.19% · 拒答 98.57% · 0 幻觉 · 通用均值 +0.12%",
         fc=C_CREAM,
         ec=C_CREAM_DARK,
         lw=1.1,
@@ -769,7 +769,7 @@ def make_fig4() -> None:
 
     # --- Panel (b) Right Top: Pretraining BPB Trajectory ---
     ax_rt = fig.add_subplot(gs[0, 1])
-    ckpts = ["2.5B", "5B", "7.5B", "Final", "Soup"]
+    ckpts = ["Vic-2.5B", "Vic-5B", "Vic-7.5B", "Vic-Final", "Vic-Base"]
     c_keys = ["2.5B", "5B", "7.5B", "Final", "Final-Soup"]
     cx = np.arange(len(ckpts))
     en_b = [bm[k]["en_bpb"] for k in c_keys]
@@ -871,7 +871,7 @@ def make_fig5() -> None:
     # (b) Zoomed 500-item strict OOD error breakdown across the 3 Embodied models + v1 contrast
     # Pull v1 collapsed error counts directly from our verified benchmark log / backup or compare Full, LoRA, DPO v4
     e_models = ["Embodied-Full", "Embodied-LoRA", "Embodied-DPO"]
-    e_labels = ["Victoria-Full\n(总错 130)", "Victoria-LoRA\n(总错 115)", "Victoria-DPO v4\n(总错 112 · 最优)"]
+    e_labels = ["Victoria-Full\n(总错 130)", "Victoria-LoRA\n(总错 115)", "Victoria-DPO\n(总错 112)"]
     cats = [
         ("missing_precondition_or_tool", "前置条件 / 工具缺失", C_BLUE),
         ("goal_not_met", "目标状态未完全满足", C_PEACH),
@@ -986,8 +986,8 @@ def make_fig6() -> None:
         ax_r.text(b.get_x() + b.get_width() / 2, y_txt, f"{d:.1f}", ha="center", va="bottom", fontsize=7.0, color=C_PEACH_DARK, fontweight="bold")
 
     ax.plot(vx, exec_val60, color=C_BLUE_DARK, marker="o", ms=5.8, lw=2.0, label="具身可执行率 (val60 / v1:test500)", zorder=5)
-    ax.scatter([3], [74.19], marker="*", s=125, color=C_GREEN_DARK, edgecolor="white", lw=0.6, zorder=6, label="v4 500 题 OOD 实测 (74.19% 最优)")
-    ax.axhline(73.72, color=C_GREEN_DARK, ls="--", lw=1.0, zorder=3, label="LoRA 500 题 OOD 基线 (73.72%)")
+    ax.scatter([3], [74.19], marker="*", s=125, color=C_GREEN_DARK, edgecolor="white", lw=0.6, zorder=6, label="v4 500 题 OOD 实测 (74.19%)")
+    ax.axhline(73.72, color=C_GREEN_DARK, ls="--", lw=1.0, zorder=3, label="Victoria-LoRA OOD 基线 (73.72%)")
     for idx_e, (xi, e) in enumerate(zip(vx, exec_val60)):
         dy = 4.2 if idx_e != 1 else 5.2
         ax.text(xi, e + dy, f"{e:.1f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color=C_BLUE_DARK, zorder=6)
