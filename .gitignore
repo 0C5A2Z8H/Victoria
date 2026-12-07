@@ -24,3 +24,13 @@ outputs/benchmarks/.lock
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+submission_baidu_netdisk/
+report/latex/*.aux
+report/latex/*.bbl
+report/latex/*.blg
+report/latex/*.log
+report/latex/*.out
+report/latex/*.toc
+report/latex/*.fls
+report/latex/*.fdb_latexmk
+report/latex/main.pdf
