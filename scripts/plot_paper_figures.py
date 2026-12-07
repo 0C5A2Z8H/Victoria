@@ -1,12 +1,4 @@
-"""Generate publication-grade vector PDF figures for the Embodied-GPT CCF/NeurIPS report.
-
-Visual system modeled 1:1 on:
-  - NeurIPS 2025 Best Paper: Gated Attention for Large Language Models (arXiv:2505.06708)
-    (pastel Morandi palette, 3-panel teaser with modular schematic + dual delta bars +
-    smoothed training loss, and 3-panel diagnostic distributions with dashed callouts).
-  - NeurIPS 2024 Best Paper: Visual Autoregressive Modeling (VAR, arXiv:2404.02905)
-    (split-column 2-stage pipeline schematic and bubble scaling Pareto chart).
-"""
+"""Generate publication-grade vector PDF figures for the Victoria-594M technical report."""
 
 from __future__ import annotations
 
@@ -31,7 +23,7 @@ PREVIEW_DIR = Path(
     "/home/hx/.gemini/antigravity/brain/2f08f73f-8caf-48be-b3ff-9b593ccb4c3d/scratch/fig_preview"
 )
 
-# Exact Morandi academic palette extracted from NeurIPS 2025 Best Paper (arXiv:2505.06708)
+# Unified muted academic palette for all report figures
 C_BLUE = "#8CA8CC"
 C_BLUE_DARK = "#3F648F"
 C_BLUE_LIGHT = "#D5E1EF"
@@ -137,7 +129,7 @@ def draw_rbox(
 
 
 def draw_trapezoid(ax, cx: float, y0: float, w_bot: float, w_top: float, h: float, label: str, sub: str) -> None:
-    # Layered shadow copies like NeurIPS 2025 Gated Attention Fig. 1
+    # Subtle layered shadow depth for projection blocks
     for dx, dy, alpha in [(0.024, 0.016, 0.35), (0.012, 0.008, 0.55)]:
         pts = [
             (cx - w_bot / 2 + dx, y0 + dy),
@@ -191,7 +183,7 @@ def ema(vals: np.ndarray, alpha: float = 0.02) -> np.ndarray:
 
 
 # ==============================================================================
-# Figure 1: 1:1 Replica of NeurIPS 2025 Best Paper (Gated Attention) Fig. 1
+# Figure 1: Three-panel overview (Architecture | Delta Gains | Pretrain Loss)
 # Left: Modern-GPT 594M Block | Middle: 2-row Delta Bars | Right: 10.1B Loss
 # ==============================================================================
 def make_fig1() -> None:
@@ -218,7 +210,7 @@ def make_fig1() -> None:
     ax_l.text(
         0.50,
         0.98,
-        "(a) Modern-GPT 核心层架构 (594M · 30 层)",
+        "(a) Victoria-594M 核心层架构 (30 层)",
         ha="center",
         va="top",
         fontsize=9.2,
@@ -230,7 +222,7 @@ def make_fig1() -> None:
     draw_rbox(ax_l, 0.27, 0.725, 0.46, 0.060, "Pre-RMSNorm  +  W_o 输出投影", fc="#F7F8FA", ec="#555A64", lw=0.9, fontsize=7.6)
     draw_rbox(ax_l, 0.34, 0.618, 0.32, 0.058, "Concat (20 头)", fc=C_CREAM, ec=C_CREAM_DARK, lw=0.95, fontsize=7.8, bold=True)
 
-    # Stacked SDPA box (signature NeurIPS 2025 Best Paper shadow layers)
+    # Stacked SDPA box with subtle depth layers
     for dx, dy in [(0.024, 0.018), (0.012, 0.009)]:
         ax_l.add_patch(
             FancyBboxPatch(
@@ -396,8 +388,7 @@ def make_fig1() -> None:
 
 
 # ==============================================================================
-# Figure 2: 1:1 Replica of NeurIPS 2024 Best Paper (VAR) Fig. 4 Split Pipeline
-# in NeurIPS 2025 Best Paper Morandi Palette
+# Figure 2: Two-stage end-to-end training & alignment pipeline
 # ==============================================================================
 def make_fig2() -> None:
     fig, ax = plt.subplots(figsize=(13.2, 4.55))
@@ -482,7 +473,7 @@ def make_fig2() -> None:
         0.065,
         0.238,
         0.155,
-        "594M Modern-GPT FP8 预训练\n19,291 步 · 20,311 tok/s · 138.4h\nLiger 融合损失 · 全程 0 NaN",
+        "Victoria-594M FP8 预训练\n19,291 步 · 20,311 tok/s · 138.4h\nLiger 融合损失 · 全程 0 NaN",
         fc=C_LAV,
         ec=C_LAV_DARK,
         lw=1.05,
@@ -597,7 +588,7 @@ def make_fig2() -> None:
         0.045,
         0.460,
         0.122,
-        "Embodied-DPO 闭环符号仿真与离线评测（168 通用格 + 500 OOD 具身题）\nJSON 99.8% · 可执行 74.19% (最优) · 拒答 98.57% (最优) · 0 幻觉 · 通用 +0.12%",
+        "Victoria-DPO 闭环符号仿真与离线评测（168 通用格 + 500 OOD 具身题）\nJSON 99.8% · 可执行 74.19% (最优) · 拒答 98.57% (最优) · 0 幻觉 · 通用 +0.12%",
         fc=C_CREAM,
         ec=C_CREAM_DARK,
         lw=1.1,
@@ -703,7 +694,7 @@ def make_fig3() -> None:
 
 
 # ==============================================================================
-# Figure 4: 1:1 Replica of VAR Fig. 3 Bubble Pareto + Pretraining Trajectory
+# Figure 4: Bubble Scaling Pareto Chart + Pretraining Trajectory
 # ==============================================================================
 def make_fig4() -> None:
     bm = load_json("outputs/benchmark_summary.json")["benchmarks"]
@@ -741,7 +732,7 @@ def make_fig4() -> None:
     ax.text(
         13.0,
         1.01,
-        "Embodied-GPT (Ours)\n594M · 10.1B → ZH 1.004 / EN 0.852",
+        "Victoria-594M (Ours)\n594M · 10.1B → ZH 1.004 / EN 0.852",
         fontsize=7.6,
         fontweight="bold",
         color=C_DARK,
@@ -838,7 +829,7 @@ def make_fig5() -> None:
 
     # (a) 5-stage grouped bar chart
     models = ["Final-Soup", "Chat-SFT", "Embodied-Full", "Embodied-LoRA", "Embodied-DPO"]
-    labels = ["Final-Soup", "Chat-SFT", "Emb-Full", "Emb-LoRA\n(3.55% 参数)", "Emb-DPO\n(v4 最终)"]
+    labels = ["Victoria\nBase-Soup", "Victoria\nChat-SFT", "Victoria\nEmb-Full", "Victoria\nLoRA (3.55%)", "Victoria\nDPO v4"]
     metrics_spec = [
         ("JSON 合法率", [emb[m]["metrics"]["json_valid"] * 100 for m in models], C_PERI, "#6A758C"),
         ("可执行率 (430题)", [emb[m]["metrics"]["executable"] * 100 for m in models], C_BLUE, C_BLUE_DARK),
@@ -880,7 +871,7 @@ def make_fig5() -> None:
     # (b) Zoomed 500-item strict OOD error breakdown across the 3 Embodied models + v1 contrast
     # Pull v1 collapsed error counts directly from our verified benchmark log / backup or compare Full, LoRA, DPO v4
     e_models = ["Embodied-Full", "Embodied-LoRA", "Embodied-DPO"]
-    e_labels = ["Embodied-Full\n(总错 130)", "Embodied-LoRA\n(总错 115)", "Embodied-DPO v4\n(总错 112 · 最优)"]
+    e_labels = ["Victoria-Full\n(总错 130)", "Victoria-LoRA\n(总错 115)", "Victoria-DPO v4\n(总错 112 · 最优)"]
     cats = [
         ("missing_precondition_or_tool", "前置条件 / 工具缺失", C_BLUE),
         ("goal_not_met", "目标状态未完全满足", C_PEACH),
@@ -923,8 +914,7 @@ def make_fig5() -> None:
 
 
 # ==============================================================================
-# Figure 6: 1:1 Replica of NeurIPS 2025 Best Paper (Gated Attention) Fig. 3
-# 3-panel DPO Collapse Diagnosis & Strong KL/NLL Anchoring Recovery
+# Figure 6: Three-panel DPO collapse diagnosis and KL/NLL anchoring recovery
 # ==============================================================================
 def make_fig6() -> None:
     # Load real reference logps and DPO action bias
